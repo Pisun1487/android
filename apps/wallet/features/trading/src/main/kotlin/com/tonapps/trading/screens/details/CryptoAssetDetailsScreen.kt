@@ -153,6 +153,7 @@ internal fun CryptoAssetDetailsScreen(
                             .verticalScroll(scrollState)
                             .padding(bottom = bottomOverlayHeight),
                         sections = data?.sections,
+                        assetId = assetId,
                         isBalanceStale = data?.isBalanceStale == true,
                         asset = asset,
                         imageUrl = imageUrl,
@@ -215,6 +216,7 @@ internal fun CryptoAssetDetailsScreen(
 @Composable
 private fun CryptoAssetDetailsData(
     modifier: Modifier = Modifier,
+    assetId: String,
     sections: AssetDetailsSections?,
     isBalanceStale: Boolean = false,
     asset: AssetRef? = null,
@@ -263,9 +265,11 @@ private fun CryptoAssetDetailsData(
             if (sections.balance != null) {
                 DetailsBalanceSection(
                     balance = sections.balance,
-                    isStale = isBalanceStale,
                     imageUrl = imageUrl,
                     chainImageUrl = chainImageUrl,
+                    assetId = assetId,
+                    assetSymbol = assetSymbol,
+                    isStale = isBalanceStale,
                 )
             } else {
                 Spacer(modifier = Modifier.height(16.dp))
@@ -345,6 +349,7 @@ private fun CryptoAssetDetailsScreenPreview() {
             val bottomOverlayHeight = moonBottomBarHeight()
             Box(modifier = Modifier.fillMaxSize()) {
                 CryptoAssetDetailsData(
+                    assetId = "ton/ton/coin",
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
