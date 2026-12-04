@@ -121,7 +121,13 @@ class BalanceHolder(
         val demoUsd = DemoBalanceStore.balanceUsd(context)
         val demoVisible = DemoBalanceStore.isVisible(context)
         demoBalancePanel.visibility = View.VISIBLE
-        demoBalanceLabel.text = "DEMO-БАЛАНС · ТОЛЬКО ВИЗУАЛЬНО  ${formatDemoUsd(demoUsd)}"
+        val inputCurrency = DemoBalanceStore.inputCurrency(context)
+        val inputRate = if (inputCurrency == DemoBalanceStore.CURRENCY_GRAM) item.demoGramRateUsd else item.demoUsdtRateUsd
+        val inputEquivalent = inputRate?.takeIf { it.isPositive }?.let {
+            runCatching { demoUsd.divide(it.value, 8, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString() }.getOrNull()
+        }
+        val convertedLabel = inputEquivalent?.let { " · ≈ $it $inputCurrency" } ?: ""
+        demoBalanceLabel.text = "DEMO-БАЛАНС · ТОЛЬКО ВИЗУАЛЬНО  ${formatDemoUsd(demoUsd)}$convertedLabel"
         demoToggleButton.text = if (demoVisible) "Показать настоящий" else "Показать DEMO"
 
         if (demoVisible && demoUsd.signum() > 0) {
@@ -222,6 +228,7 @@ class BalanceHolder(
                 DemoBalanceStore.setInputCurrency(context, selectedCurrency)
                 DemoBalanceStore.setVisible(context, true)
                 dialog.dismiss()
+                boundItem?.let(::renderBalance)
                 onDemoBalanceChanged()
             }
         }
