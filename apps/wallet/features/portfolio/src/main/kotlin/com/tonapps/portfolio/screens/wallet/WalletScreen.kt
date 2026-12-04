@@ -229,7 +229,8 @@ fun WalletScreen(
             .collect(feature::setPerpsShelfVisibility)
     }
     val scope = rememberCoroutineScope()
-    val demoPreferences = remember { LocalContext.current.getSharedPreferences("wallet_demo_balance", 0) }
+    val context = LocalContext.current
+    val demoPreferences = remember(context) { context.getSharedPreferences("wallet_demo_balance", 0) }
     var demoBalance by remember { mutableStateOf(demoPreferences.getString("balance_usd", "0") ?: "0") }
     var showDemoBalanceDialog by remember { mutableStateOf(false) }
     var demoBalanceInput by remember { mutableStateOf("") }
