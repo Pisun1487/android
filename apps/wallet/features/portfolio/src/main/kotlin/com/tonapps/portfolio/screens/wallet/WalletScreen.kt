@@ -1,6 +1,9 @@
 package com.tonapps.portfolio.screens.wallet
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -12,6 +15,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
@@ -23,12 +32,15 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.paging.LoadState
@@ -216,6 +228,10 @@ fun WalletScreen(
             .collect(feature::setPerpsShelfVisibility)
     }
     val scope = rememberCoroutineScope()
+    var demoBalance by rememberSaveable { mutableStateOf("0") }
+    var showDemoBalanceDialog by remember { mutableStateOf(false) }
+    var demoBalanceInput by remember { mutableStateOf("") }
+
     var userPullRefresh by remember { mutableStateOf(false) }
 
     LaunchedEffect(pagingItems.loadState.refresh) {
@@ -375,6 +391,28 @@ fun WalletScreen(
                                 onBatteryClick = onOpenBattery,
                                 onAddressClick = onAddressClick,
                             )
+                        }
+                    }
+                    item(contentType = "demo_balance") {
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                        ) {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Text(text = "DEMO-БАЛАНС")
+                                Text(text = "$demoBalance")
+                                Text(text = "Только визуальный баланс. Не является средствами и не влияет на блокчейн.")
+                                Button(
+                                    onClick = {
+                                        demoBalanceInput = ""
+                                        showDemoBalanceDialog = true
+                                    },
+                                    modifier = Modifier.padding(top = 8.dp),
+                                ) {
+                                    Text(text = "Добавить баланс")
+                                }
+                            }
                         }
                     }
                     item(contentType = "action_buttons") {
@@ -692,6 +730,45 @@ fun WalletScreen(
                     )
                 }
             }
+        }
+        if (showDemoBalanceDialog) {
+            AlertDialog(
+                onDismissRequest = { showDemoBalanceDialog = false },
+                title = { Text(text = "Добавить DEMO-баланс") },
+                text = {
+                    OutlinedTextField(
+                        value = demoBalanceInput,
+                        onValueChange = { value ->
+                            if (value.matches(Regex("^\\d*(\\.\\d{0,8})?$"))) {
+                                demoBalanceInput = value
+                            }
+                        },
+                        label = { Text(text = "Сумма") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            val amount = demoBalanceInput.toBigDecimalOrNull()
+                            if (amount != null && amount > java.math.BigDecimal.ZERO) {
+                                val current = demoBalance.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO
+                                demoBalance = current.add(amount).stripTrailingZeros().toPlainString()
+                                showDemoBalanceDialog = false
+                            }
+                        },
+                        enabled = demoBalanceInput.toBigDecimalOrNull()?.let { it > java.math.BigDecimal.ZERO } == true,
+                    ) {
+                        Text(text = "Добавить")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDemoBalanceDialog = false }) {
+                        Text(text = "Отмена")
+                    }
+                },
+            )
         }
         MoonToastHost(toastHost)
     }
