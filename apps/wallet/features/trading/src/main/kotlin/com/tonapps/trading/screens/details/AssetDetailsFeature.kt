@@ -396,6 +396,7 @@ class AssetDetailsFeature(
             val isFavorite = tradingRepository.isFavoriteAsset(assetId)
             val hasBalance = isMultichainWallet || details.asset.isTonOrTronChain()
             val isSwapUnavailable = !isMultichainWallet && isLegacyTronSwapUnavailable(walletId)
+            val demoRateUsd = loadDemoUsdRate(details, walletId, isMultichainWallet, tronAddress)
             val sections = AssetDetailsSections.build(
                 details = details,
                 currencyCode = currencyCode,
@@ -405,6 +406,7 @@ class AssetDetailsFeature(
                 recentEvents = recentEvents,
                 recentActivities = recentActivities,
                 recentActivitiesWallet = recentActivitiesWallet,
+                demoRateUsd = demoRateUsd,
             )
             perpLink.value = listedPerpMarket(details.asset)
             setState {
@@ -519,6 +521,7 @@ class AssetDetailsFeature(
             null
         }
         val isHidden = resolveAssetHidden(details, accountToken, account)
+        val demoRateUsd = loadDemoUsdRate(details, walletId, isMultichainWallet, tronAddress)
         val newSections = AssetDetailsSections.build(
             details = details,
             currencyCode = currencyCode,
@@ -528,6 +531,7 @@ class AssetDetailsFeature(
             recentActivities = recentActivities,
             recentActivitiesWallet = recentActivitiesWallet,
             account = account,
+            demoRateUsd = demoRateUsd,
         )
         setState<AssetDetailsState.Data> {
             // sections were built from details captured before suspending; drop them if stale
@@ -591,6 +595,33 @@ class AssetDetailsFeature(
                 vaultId = it.vaultId,
             )
         }
+    }
+
+    private suspend fun loadDemoUsdRate(
+        details: AssetDetailsResponse,
+        walletId: String?,
+        isMultichainWallet: Boolean,
+        tronAddress: String?,
+    ): String? = try {
+        if (isMultichainWallet) {
+            val id = walletId ?: return null
+            accountRepo.findAccount(id, assetId, currencyOverride = "USD")?.rate?.price
+        } else {
+            val wallet = accountRepoLegacy.requiredSelectedWallet()
+            val tokens = tokenRepository.get(
+                currency = WalletCurrency.USD,
+                accountId = wallet.accountId,
+                network = wallet.network,
+                refresh = false,
+                tronAddress = tronAddress,
+            ) ?: return null
+            findAccountToken(details, tokens)?.rateNow?.value?.toPlainString()
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        L.e(e)
+        null
     }
 
     private suspend fun loadAccount(walletId: String, currencyCode: String, forceRefresh: Boolean): AccountLoad {
