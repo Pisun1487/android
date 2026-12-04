@@ -15,6 +15,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 concurrency:
   group: android-apk-${{ github.ref }}
@@ -49,6 +50,22 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+
+      - name: Configure GitHub Packages credentials
+        env:
+          GH_PACKAGES_USER: ${{ secrets.GH_PACKAGES_USER }}
+          GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${GH_PACKAGES_USER}" || -z "${GH_PACKAGES_TOKEN}" ]]; then
+            echo "::error::Add repository Actions secrets GH_PACKAGES_USER and GH_PACKAGES_TOKEN to access the private Maven packages."
+            exit 1
+          fi
+          {
+            printf 'GITHUB_USER=%s\n' "$GH_PACKAGES_USER"
+            printf 'GITHUB_TOKEN=%s\n' "$GH_PACKAGES_TOKEN"
+          } > local.properties
 
       - name: Build APK
         run: |
