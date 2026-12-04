@@ -254,7 +254,7 @@ internal fun DetailsBalanceSection(
 ) {
     val context = LocalContext.current
     val demoPreferences = remember(context) {
-        context.getSharedPreferences("asset_demo_balances", Context.MODE_PRIVATE)
+        context.getSharedPreferences("wallet_demo_balance", Context.MODE_PRIVATE)
     }
     var demoBalanceUsd by remember(assetId) {
         mutableStateOf(demoPreferences.getString("balance_usd", "0") ?: "0")
