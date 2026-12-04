@@ -151,6 +151,8 @@ sealed class Item(type: Int): BaseListItem(type), Parcelable {
         val batteryEmptyState: BatteryView.EmptyState,
         val prefixYourAddress: Boolean,
         val stale: Boolean = false,
+        val demoGramRateUsd: Coins? = null,
+        val demoUsdtRateUsd: Coins? = null,
     ): Item(TYPE_BALANCE) {
 
         val address: String
@@ -172,6 +174,8 @@ sealed class Item(type: Int): BaseListItem(type), Parcelable {
             parcel.readBooleanCompat(),
             parcel.readEnum(BatteryView.EmptyState::class.java)!!,
             parcel.readBooleanCompat(),
+            if (parcel.dataAvail() > 0) parcel.readParcelableCompat() else null,
+            if (parcel.dataAvail() > 0) parcel.readParcelableCompat() else null,
         )
 
         override fun marshall(dest: Parcel, flags: Int) {
@@ -184,6 +188,8 @@ sealed class Item(type: Int): BaseListItem(type), Parcelable {
             dest.writeBooleanCompat(showBattery)
             dest.writeEnum(batteryEmptyState)
             dest.writeBooleanCompat(prefixYourAddress)
+            dest.writeParcelable(demoGramRateUsd, flags)
+            dest.writeParcelable(demoUsdtRateUsd, flags)
         }
 
         companion object CREATOR : Parcelable.Creator<Balance> {
@@ -430,6 +436,7 @@ sealed class Item(type: Int): BaseListItem(type), Parcelable {
         val showNetwork: Boolean,
         val blockchain: Blockchain,
         val apyFormatted: String? = null,
+        val demoUsdRate: Coins? = null,
     ): Item(TYPE_TOKEN) {
 
         val isTON = symbol == TokenEntity.TON.symbol
@@ -449,6 +456,7 @@ sealed class Item(type: Int): BaseListItem(type), Parcelable {
             wallet: WalletEntity,
             showNetwork: Boolean,
             apyFormatted: String? = null,
+            demoUsdRate: Coins? = null,
         ) : this(
             position = position,
             iconUri = token.imageUri,
@@ -482,6 +490,7 @@ sealed class Item(type: Int): BaseListItem(type), Parcelable {
             showNetwork = showNetwork,
             blockchain = token.token.blockchain,
             apyFormatted = apyFormatted,
+            demoUsdRate = demoUsdRate,
         )
 
         constructor(parcel: Parcel) : this(
@@ -504,6 +513,7 @@ sealed class Item(type: Int): BaseListItem(type), Parcelable {
             parcel.readBooleanCompat(),
             parcel.readEnum(Blockchain::class.java)!!,
             parcel.readString(),
+            if (parcel.dataAvail() > 0) parcel.readParcelableCompat() else null,
         )
 
         override fun marshall(dest: Parcel, flags: Int) {
@@ -526,6 +536,7 @@ sealed class Item(type: Int): BaseListItem(type), Parcelable {
             dest.writeBooleanCompat(showNetwork)
             dest.writeEnum(blockchain)
             dest.writeString(apyFormatted)
+            dest.writeParcelable(demoUsdRate, flags)
         }
 
         companion object CREATOR : Parcelable.Creator<Token> {
