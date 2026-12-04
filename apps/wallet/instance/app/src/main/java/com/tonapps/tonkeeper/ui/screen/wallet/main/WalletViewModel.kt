@@ -574,10 +574,15 @@ class WalletViewModel(
         refresh: Boolean
     ): State.Assets? = withContext(Dispatchers.IO) {
         assetsManager.getAssets(wallet, currency, refresh)?.let {
+            val demoUsdRates = runCatching {
+                assetsManager.getTokens(wallet, WalletCurrency.USD, refresh)
+                    .associate { token -> token.token.address to token.token.rateNow }
+            }.getOrDefault(emptyMap())
             State.Assets(
                 currency = currency,
                 list = it.sort(wallet, settingsRepository),
                 fromCache = !refresh,
+                demoUsdRates = demoUsdRates,
             )
         }
     }
