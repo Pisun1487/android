@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -228,7 +229,8 @@ fun WalletScreen(
             .collect(feature::setPerpsShelfVisibility)
     }
     val scope = rememberCoroutineScope()
-    var demoBalance by rememberSaveable { mutableStateOf("0") }
+    val demoPreferences = remember { LocalContext.current.getSharedPreferences("wallet_demo_balance", 0) }
+    var demoBalance by remember { mutableStateOf(demoPreferences.getString("balance_usd", "0") ?: "0") }
     var showDemoBalanceDialog by remember { mutableStateOf(false) }
     var demoBalanceInput by remember { mutableStateOf("") }
 
@@ -401,8 +403,8 @@ fun WalletScreen(
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
                                 Text(text = "DEMO-БАЛАНС")
-                                Text(text = "$demoBalance")
-                                Text(text = "Только визуальный баланс. Не является средствами и не влияет на блокчейн.")
+                                Text(text = "$demoBalance USD")
+                                Text(text = "Общий демонстрационный баланс. Эквивалент токенов рассчитывается по курсам в USD. Не реальные средства.")
                                 Button(
                                     onClick = {
                                         demoBalanceInput = ""
@@ -410,7 +412,7 @@ fun WalletScreen(
                                     },
                                     modifier = Modifier.padding(top = 8.dp),
                                 ) {
-                                    Text(text = "Добавить баланс")
+                                    Text(text = "Добавить DEMO USD")
                                 }
                             }
                         }
@@ -734,7 +736,7 @@ fun WalletScreen(
         if (showDemoBalanceDialog) {
             AlertDialog(
                 onDismissRequest = { showDemoBalanceDialog = false },
-                title = { Text(text = "Добавить DEMO-баланс") },
+                title = { Text(text = "Добавить DEMO USD") },
                 text = {
                     OutlinedTextField(
                         value = demoBalanceInput,
@@ -743,7 +745,7 @@ fun WalletScreen(
                                 demoBalanceInput = value
                             }
                         },
-                        label = { Text(text = "Сумма") },
+                        label = { Text(text = "Сумма в USD") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     )
@@ -755,6 +757,7 @@ fun WalletScreen(
                             if (amount != null && amount > java.math.BigDecimal.ZERO) {
                                 val current = demoBalance.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO
                                 demoBalance = current.add(amount).stripTrailingZeros().toPlainString()
+                                demoPreferences.edit().putString("balance_usd", demoBalance).apply()
                                 showDemoBalanceDialog = false
                             }
                         },
