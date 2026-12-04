@@ -209,8 +209,8 @@ sealed class State {
                 },
                 prefixYourAddress = prefixYourAddress,
                 stale = balanceStale,
-                balanceGramRateUsd = assets.demoUsdRates[TokenEntity.TON.address],
-                balanceUsdtRateUsd = assets.demoUsdRates[TokenEntity.USDT.address],
+                balanceGramRateUsd = assets.balanceUsdRates[TokenEntity.TON.address],
+                balanceUsdtRateUsd = assets.balanceUsdRates[TokenEntity.USDT.address],
             )
         }
 
