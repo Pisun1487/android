@@ -52,6 +52,7 @@ import com.tonapps.perps.screens.portfolio.PerpsPositionsCard
 import com.tonapps.trading.percentDiffColor
 import com.tonapps.uikit.icon.UIKitIcon
 import com.tonapps.wallet.data.core.BalanceDisplayStore
+import com.tonapps.wallet.data.core.HIDDEN_BALANCE
 import com.tonapps.wallet.data.events.tx.model.TxEvent
 import com.tonapps.wallet.features.events.components.ActivityEventCell
 import com.tonapps.wallet.features.events.data.EncryptedCommentEntity
@@ -288,7 +289,7 @@ internal fun DetailsBalanceSection(
     Column(modifier = Modifier.fillMaxWidth()) {
         MoonBundleTitleCell(title = stringResource(Localization.your_balance))
         MoonBundleCell {
-            if (showConfiguredBalance && configuredBalanceUsd.toBigDecimalOrNull()?.signum() == 1) {
+            if (showConfiguredBalance && balance.balanceFormatted != HIDDEN_BALANCE && configuredBalanceUsd.toBigDecimalOrNull()?.signum() == 1) {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
