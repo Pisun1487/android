@@ -39,7 +39,6 @@ sealed class Item(type: Int): BaseListItem(type) {
         val hiddenBalance: Boolean,
         val wallet: WalletEntity,
         val availableTransfers: Int?,
-        val tokenAddress: String,
     ): Item(TYPE_BALANCE) {
         val networkIconRes: Int
             get() = when (blockchain) {
