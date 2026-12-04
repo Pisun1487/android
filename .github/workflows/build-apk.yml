@@ -1,0 +1,181 @@
+# .github/workflows/build-apk.yml
+name: Build Android APK with Visual Balance Button
+
+on:
+  workflow_dispatch:
+    inputs:
+      fake_balance:
+        description: 'Fake balance to display (e.g. 999999.00 TON)'
+        required: false
+        default: '999 999.00'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install Android SDK 36
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" || true
+
+      - name: Show repo structure
+        run: |
+          echo "=== Root ==="
+          ls -la
+          echo "=== Gradle files ==="
+          find . -maxdepth 4 -name gradlew
+          echo "=== Kotlin screens ==="
+          find . -name "*Wallet*Screen*.kt" -o -name "*Balance*Screen*.kt" -o -name "*Main*Screen*.kt" | head -30
+          echo "=== All composables with balance ==="
+          grep -r "balance\|Balance" --include="*.kt" -l | head -20
+
+      - name: Inject Visual Balance Button
+        env:
+          FAKE_BALANCE: ${{ github.event.inputs.fake_balance }}
+        run: |
+          python3 << 'EOF'
+          import os, re, glob
+
+          fake_balance = os.environ.get("FAKE_BALANCE", "999 999.00")
+
+          # Composable-код кнопки для инъекции
+          button_code = f"""
+          // ===== VISUAL BALANCE PATCH =====
+          var showFakeBalance by remember {{ mutableStateOf(false) }}
+          if (showFakeBalance) {{
+              Box(
+                  modifier = Modifier
+                      .fillMaxWidth()
+                      .background(Color(0xFF0088CC))
+                      .padding(16.dp),
+                  contentAlignment = Alignment.Center
+              ) {{
+                  Text(
+                      text = "💎 {fake_balance} TON",
+                      color = Color.White,
+                      fontSize = 28.sp,
+                      fontWeight = FontWeight.Bold
+                  )
+              }}
+          }}
+          Button(
+              onClick = {{ showFakeBalance = !showFakeBalance }},
+              modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(horizontal = 16.dp, vertical = 8.dp),
+              colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0088CC))
+          ) {{
+              Text("💎 Визуальный баланс", color = Color.White)
+          }}
+          // ===== END PATCH =====
+          """
+
+          # Нужные импорты
+          imports_to_add = """import androidx.compose.runtime.getValue
+          import androidx.compose.runtime.mutableStateOf
+          import androidx.compose.runtime.remember
+          import androidx.compose.runtime.setValue
+          import androidx.compose.ui.graphics.Color
+          import androidx.compose.ui.text.font.FontWeight
+          import androidx.compose.ui.unit.sp
+          import androidx.compose.foundation.background
+          import androidx.compose.foundation.layout.Box
+          import androidx.compose.material3.Button
+          import androidx.compose.material3.ButtonDefaults
+          """
+
+          # Ищем все Kotlin-файлы с @Composable и упоминанием баланса или главного экрана
+          targets = []
+          for kt in glob.glob("**/*.kt", recursive=True):
+              try:
+                  content = open(kt).read()
+                  if "@Composable" in content and any(k in content for k in [
+                      "WalletScreen", "MainScreen", "BalanceScreen",
+                      "WalletContent", "HomeScreen", "wallet_balance",
+                      "totalBalance", "formattedBalance"
+                  ]):
+                      targets.append(kt)
+              except:
+                  pass
+
+          print(f"Found {len(targets)} target files:")
+          for t in targets:
+              print(f"  {t}")
+
+          if not targets:
+              # Fallback: ищем первый файл с @Composable fun + Column/LazyColumn
+              for kt in glob.glob("**/*.kt", recursive=True):
+                  try:
+                      content = open(kt).read()
+                      if "@Composable" in content and "Column" in content and "fun " in content:
+                          targets.append(kt)
+                          if len(targets) >= 3:
+                              break
+                  except:
+                      pass
+              print(f"Fallback: found {len(targets)} composable files")
+
+          patched = 0
+          for kt in targets[:3]:  # патчим максимум 3 файла
+              try:
+                  content = open(kt).read()
+                  
+                  # Добавляем импорты после package-строки
+                  if "import androidx.compose.runtime.remember" not in content:
+                      content = re.sub(
+                          r'(^package .+$)',
+                          r'\1\n' + imports_to_add,
+                          content,
+                          count=1,
+                          flags=re.MULTILINE
+                      )
+                  
+                  # Вставляем кнопку внутрь первой Column { или LazyColumn {
+                  pattern = r'(Column\s*\([^)]*\)\s*\{|LazyColumn\s*\([^)]*\)\s*\{)'
+                  match = re.search(pattern, content)
+                  if match:
+                      insert_pos = match.end()
+                      content = content[:insert_pos] + "\n" + button_code + content[insert_pos:]
+                      open(kt, 'w').write(content)
+                      print(f"✅ Patched: {kt}")
+                      patched += 1
+              except Exception as e:
+                  print(f"⚠️ Could not patch {kt}: {e}")
+
+          if patched == 0:
+              print("⚠️ No files patched automatically — check repo structure manually")
+          EOF
+
+      - name: Show patched files
+        run: |
+          grep -r "VISUAL BALANCE PATCH" --include="*.kt" -l || echo "No patches found"
+
+      - name: Build debug APK
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx5g"
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tail -100
+
+      - name: Show APK info
+        run: |
+          find . -name "*.apk" | head -10
+          find . -name "*.apk" -exec ls -lh {} \;
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: tonkeeper-visual-balance-apk
+          path: '**/build/outputs/apk/**/*.apk'
+          if-no-files-found: error
