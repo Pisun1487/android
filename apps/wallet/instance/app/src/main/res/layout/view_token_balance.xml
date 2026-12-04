@@ -42,7 +42,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Только визуально — не реальные средства"
-            android:textAppearance="@style/TextAppearance.Caption"
+            android:textAppearance="@style/TextAppearance.Body2"
             android:textColor="?attr/textSecondaryColor" />
 
         <androidx.appcompat.widget.AppCompatButton
