@@ -42,21 +42,21 @@
         </uikit.widget.RowLayout>
 
         <LinearLayout
-            android:id="@+id/demo_balance_panel"
+            android:id="@+id/balance_editor_panel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="24dp"
             android:layout_marginTop="8dp"
             android:layout_marginBottom="10dp"
-            android:background="@drawable/bg_demo_preview"
+            android:background="@drawable/bg_balance_panel"
             android:orientation="vertical"
             android:padding="12dp">
 
             <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/demo_balance_label"
+                android:id="@+id/balance_editor_label"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="DEMO-БАЛАНС · ТОЛЬКО ВИЗУАЛЬНО"
+                android:text="Настроенный баланс"
                 android:textAppearance="@style/TextAppearance.Body2"
                 android:textColor="?attr/textSecondaryColor" />
 
@@ -67,18 +67,96 @@
                 android:orientation="horizontal">
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/demo_add_button"
+                    android:id="@+id/edit_balance_button"
                     style="@style/Widget.MaterialComponents.Button"
                     android:layout_width="0dp"
                     android:layout_height="42dp"
                     android:layout_weight="1"
-                    android:text="Пополнить"
+                    android:text="Изменить баланс"
+                    android:textAllCaps="false"
+                    android:textSize="13sp"
+                    app:cornerRadius="13dp" />
+
+http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/data"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="16dp"
+    android:layout_marginBottom="32dp"
+    >
+
+    <uikit.widget.ColumnLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center">
+
+        <uikit.widget.RowLayout
+            android:layout_width="wrap_content"
+            android:layout_height="56dp"
+            android:layout_gravity="center"
+            android:paddingHorizontal="@dimen/offsetMedium">
+
+            <uikit.widget.ShimmerTextView
+                android:id="@+id/wallet_balance"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:fontFamily="@font/tt_firs_neue_medium"
+                android:fontFeatureSettings="'ss09' on, 'ss17' on, 'ss18' on"
+                android:gravity="center"
+                android:singleLine="true"
+                android:textColor="?attr/textPrimaryColor"
+                android:textSize="44sp" />
+
+            <uikit.widget.BatteryView
+                style="@style/Battery.Medium"
+                android:id="@+id/wallet_battery"
+                android:layout_gravity="center"
+                android:layout_marginStart="8dp"
+                app:emptyState="accent"
+                android:visibility="gone" />
+            
+        </uikit.widget.RowLayout>
+
+        <LinearLayout
+            android:id="@+id/balance_editor_panel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="24dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_balance_panel"
+            android:orientation="vertical"
+            android:padding="12dp">
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/balance_editor_label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Настроенный баланс"
+                android:textAppearance="@style/TextAppearance.Body2"
+                android:textColor="?attr/textSecondaryColor" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/edit_balance_button"
+                    style="@style/Widget.MaterialComponents.Button"
+                    android:layout_width="0dp"
+                    android:layout_height="42dp"
+                    android:layout_weight="1"
+                    android:text="Изменить баланс"
                     android:textAllCaps="false"
                     android:textSize="13sp"
                     app:cornerRadius="13dp" />
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/demo_toggle_button"
+                    android:id="@+id/unused_balance_toggle_button"
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                     android:layout_width="0dp"
                     android:layout_height="42dp"
