@@ -159,7 +159,7 @@ sealed class State {
                         wallet = wallet,
                         showNetwork = asset.token.isUsdt || asset.token.isTrc20,
                         apyFormatted = maxStakingApyFormatted.takeIf { asset.token.isTon },
-                                            )
+                    )
                     uiItems.add(item)
                 }
             }
