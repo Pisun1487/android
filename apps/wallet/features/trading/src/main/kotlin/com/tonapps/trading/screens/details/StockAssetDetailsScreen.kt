@@ -133,6 +133,7 @@ internal fun StockAssetDetailsScreen(
                             .verticalScroll(scrollState)
                             .padding(bottom = bottomOverlayHeight),
                         sections = data?.sections,
+                        assetId = assetId,
                         isBalanceStale = data?.isBalanceStale == true,
                         asset = asset,
                         imageUrl = imageUrl,
@@ -197,6 +198,7 @@ private fun StockAssetDetailsData(
     chartPeriod: ChartPeriod,
     perps: AssetPerpsState = AssetPerpsState.Hidden,
     assetSymbol: String,
+    assetId: String = assetSymbol,
     showSend: Boolean = false,
     showCashBuy: Boolean = false,
     showCashSell: Boolean = false,
@@ -227,9 +229,11 @@ private fun StockAssetDetailsData(
             if (sections.balance != null) {
                 DetailsBalanceSection(
                     balance = sections.balance,
-                    isStale = isBalanceStale,
                     imageUrl = imageUrl,
                     chainImageUrl = chainImageUrl,
+                    assetId = assetId,
+                    assetSymbol = assetSymbol,
+                    isStale = isBalanceStale,
                 )
             } else {
                 Spacer(modifier = Modifier.height(16.dp))
