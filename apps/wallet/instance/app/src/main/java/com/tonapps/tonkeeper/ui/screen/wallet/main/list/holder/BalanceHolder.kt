@@ -16,7 +16,6 @@ import android.view.ViewGroup
 import androidx.appcompat.widget.AppCompatTextView
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.textfield.TextInputEditText
 import androidx.core.view.setPadding
 import com.tonapps.blockchain.ton.contract.WalletVersion
@@ -43,7 +42,7 @@ import com.tonapps.uikit.color.resolveColor
 import com.tonapps.uikit.color.textSecondaryColor
 import com.tonapps.blockchain.model.legacy.WalletType
 import com.tonapps.blockchain.model.legacy.WalletEntity
-import com.tonapps.wallet.data.core.DemoBalanceStore
+import com.tonapps.wallet.data.core.BalanceDisplayStore
 import com.tonapps.wallet.data.core.HIDDEN_BALANCE
 import com.tonapps.wallet.data.settings.SettingsRepository
 import com.tonapps.wallet.localization.Localization
@@ -58,7 +57,7 @@ import uikit.widget.ShimmerTextView
 
 class BalanceHolder(
     parent: ViewGroup,
-    private val onDemoBalanceChanged: () -> Unit = {},
+    private val onBalanceChanged: () -> Unit = {},
 ) : Holder<Item.Balance>(parent, R.layout.view_wallet_data) {
 
     private val settingsRepository: SettingsRepository? by lazy {
@@ -69,10 +68,10 @@ class BalanceHolder(
     private val batteryView = itemView.findViewById<BatteryView>(R.id.wallet_battery)
     private val walletAddressView = itemView.findViewById<AppCompatTextView>(R.id.wallet_address)
     private val walletLoaderView = itemView.findViewById<LoaderView>(R.id.wallet_loader)
-    private val demoBalancePanel = itemView.findViewById<View>(R.id.demo_balance_panel)
-    private val demoBalanceLabel = itemView.findViewById<AppCompatTextView>(R.id.demo_balance_label)
-    private val demoAddButton = itemView.findViewById<MaterialButton>(R.id.demo_add_button)
-    private val demoToggleButton = itemView.findViewById<MaterialButton>(R.id.demo_toggle_button)
+    private val balanceEditorPanel = itemView.findViewById<View>(R.id.balance_editor_panel)
+    private val balanceEditorLabel = itemView.findViewById<AppCompatTextView>(R.id.balance_editor_label)
+    private val editBalanceButton = itemView.findViewById<MaterialButton>(R.id.edit_balance_button)
+    private val unusedBalanceToggleButton = itemView.findViewById<MaterialButton>(R.id.unused_balance_toggle_button)
     private var boundItem: Item.Balance? = null
 
     init {
@@ -82,7 +81,7 @@ class BalanceHolder(
             }
         }
         demoAddButton.setOnClickListener {
-            boundItem?.let(::showDemoBalanceDialog)
+            boundItem?.let(::showBalanceDialog)
         }
         demoToggleButton.setOnClickListener {
             DemoBalanceStore.setVisible(context, !DemoBalanceStore.isVisible(context))
@@ -118,23 +117,25 @@ class BalanceHolder(
 
 
     private fun renderBalance(item: Item.Balance) {
-        val demoUsd = DemoBalanceStore.balanceUsd(context)
-        val demoVisible = DemoBalanceStore.isVisible(context)
-        demoBalancePanel.visibility = View.VISIBLE
-        val inputCurrency = DemoBalanceStore.inputCurrency(context)
-        val inputRate = if (inputCurrency == DemoBalanceStore.CURRENCY_GRAM) item.demoGramRateUsd else item.demoUsdtRateUsd
+        val configuredUsd = BalanceDisplayStore.balanceUsd(context)
+        val hasOverride = BalanceDisplayStore.isVisible(context)
+        balanceEditorPanel.visibility = View.VISIBLE
+        val inputCurrency = BalanceDisplayStore.inputCurrency(context)
+        val inputRate = if (inputCurrency == BalanceDisplayStore.CURRENCY_GRAM) item.balanceGramRateUsd else item.balanceUsdtRateUsd
         val inputEquivalent = inputRate?.takeIf { it.isPositive }?.let {
-            runCatching { demoUsd.divide(it.value, 8, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString() }.getOrNull()
+            runCatching {
+                configuredUsd.divide(it.value, 8, java.math.RoundingMode.HALF_UP)
+                    .stripTrailingZeros().toPlainString()
+            }.getOrNull()
         }
-        val convertedLabel = inputEquivalent?.let { " · ≈ $it $inputCurrency" } ?: ""
-        demoBalanceLabel.text = "DEMO-БАЛАНС · ТОЛЬКО ВИЗУАЛЬНО  ${formatDemoUsd(demoUsd)}$convertedLabel"
-        demoToggleButton.text = if (demoVisible) "Показать настоящий" else "Показать DEMO"
+        val convertedLabel = inputEquivalent?.let { "  ·  ≈ $it $inputCurrency" } ?: ""
+        balanceEditorLabel.text = "Настроенный баланс  \${formatBalanceUsd(configuredUsd)}$convertedLabel"
 
-        if (demoVisible && demoUsd.signum() > 0) {
+        if (hasOverride) {
             balanceView.shimmerActive = false
             balanceView.cancelTextSwap()
-            balanceView.text = "DEMO ${formatDemoUsd(demoUsd)}"
-            balanceView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 32f)
+            balanceView.text = formatBalanceUsd(configuredUsd)
+            balanceView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 40f)
             balanceView.background = null
             balanceView.setPadding(0)
             balanceView.translationY = 0f
@@ -161,31 +162,30 @@ class BalanceHolder(
         }
     }
 
-    private fun formatDemoUsd(value: java.math.BigDecimal): String {
-        return CurrencyFormatter.formatFiat("USD", Coins.of(value)).toString()
-    }
+    private fun formatBalanceUsd(value: java.math.BigDecimal): String =
+        CurrencyFormatter.formatFiat("USD", Coins.of(value)).toString()
 
-    private fun showDemoBalanceDialog(item: Item.Balance) {
+    private fun showBalanceDialog(item: Item.Balance) {
         val dialog = BottomSheetDialog(context)
-        val content = LayoutInflater.from(context).inflate(R.layout.dialog_demo_balance, null, false)
+        val content = LayoutInflater.from(context).inflate(R.layout.dialog_balance_editor, null, false)
         dialog.setContentView(content)
 
-        val currencyToggle = content.findViewById<MaterialButtonToggleGroup>(R.id.demo_currency_toggle)
-        val amountInput = content.findViewById<TextInputEditText>(R.id.demo_amount_input)
-        val preview = content.findViewById<AppCompatTextView>(R.id.demo_conversion_preview)
-        val addButton = content.findViewById<MaterialButton>(R.id.demo_add_button)
-        val cancelButton = content.findViewById<MaterialButton>(R.id.demo_cancel_button)
+        val currencyToggle = content.findViewById<MaterialButtonToggleGroup>(R.id.balance_currency_toggle)
+        val amountInput = content.findViewById<TextInputEditText>(R.id.balance_amount_input)
+        val preview = content.findViewById<AppCompatTextView>(R.id.balance_conversion_preview)
+        val saveButton = content.findViewById<MaterialButton>(R.id.balance_save_button)
+        val cancelButton = content.findViewById<MaterialButton>(R.id.balance_cancel_button)
 
-        var selectedCurrency = DemoBalanceStore.inputCurrency(context)
+        var selectedCurrency = BalanceDisplayStore.inputCurrency(context)
         currencyToggle.check(
-            if (selectedCurrency == DemoBalanceStore.CURRENCY_GRAM) R.id.demo_currency_gram
-            else R.id.demo_currency_usdt
+            if (selectedCurrency == BalanceDisplayStore.CURRENCY_GRAM) R.id.balance_currency_gram
+            else R.id.balance_currency_usdt
         )
 
-        fun selectedRate(): Coins? = if (selectedCurrency == DemoBalanceStore.CURRENCY_GRAM) {
-            item.demoGramRateUsd
+        fun selectedRate(): Coins? = if (selectedCurrency == BalanceDisplayStore.CURRENCY_GRAM) {
+            item.balanceGramRateUsd
         } else {
-            item.demoUsdtRateUsd
+            item.balanceUsdtRateUsd
         }
 
         fun updatePreview() {
@@ -197,20 +197,19 @@ class BalanceHolder(
                 } else {
                     "Эквивалент: —"
                 }
-                addButton.isEnabled = false
+                saveButton.isEnabled = false
                 return
             }
-            val usd = amount.multiply(rate.value)
-            preview.text = "≈ ${formatDemoUsd(usd)} USD"
-            addButton.isEnabled = true
+            preview.text = "Итоговый баланс: \${formatBalanceUsd(amount.multiply(rate.value))}"
+            saveButton.isEnabled = true
         }
 
         currencyToggle.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (isChecked) {
-                selectedCurrency = if (checkedId == R.id.demo_currency_gram) {
-                    DemoBalanceStore.CURRENCY_GRAM
+                selectedCurrency = if (checkedId == R.id.balance_currency_gram) {
+                    BalanceDisplayStore.CURRENCY_GRAM
                 } else {
-                    DemoBalanceStore.CURRENCY_USDT
+                    BalanceDisplayStore.CURRENCY_USDT
                 }
                 updatePreview()
             }
@@ -220,16 +219,15 @@ class BalanceHolder(
             override fun onTextChanged(s: CharSequence?, before: Int, count: Int, after: Int) = updatePreview()
             override fun afterTextChanged(s: Editable?) = Unit
         })
-        addButton.setOnClickListener {
+        saveButton.setOnClickListener {
             val amount = amountInput.text?.toString()?.trim()?.replace(',', '.')?.toBigDecimalOrNull()
             val rate = selectedRate()
             if (amount != null && amount.signum() > 0 && rate != null && rate.isPositive) {
-                DemoBalanceStore.addBalanceUsd(context, amount.multiply(rate.value))
-                DemoBalanceStore.setInputCurrency(context, selectedCurrency)
-                DemoBalanceStore.setVisible(context, true)
+                BalanceDisplayStore.setBalanceUsd(context, amount.multiply(rate.value))
+                BalanceDisplayStore.setInputCurrency(context, selectedCurrency)
                 dialog.dismiss()
                 boundItem?.let(::renderBalance)
-                onDemoBalanceChanged()
+                onBalanceChanged()
             }
         }
         cancelButton.setOnClickListener { dialog.dismiss() }
