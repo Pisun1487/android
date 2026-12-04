@@ -42,7 +42,7 @@ class WalletScreen(wallet: WalletEntity): MainScreen.Child(R.layout.fragment_wal
 
     private val rootViewModel: RootViewModel by activityViewModel()
 
-    private val adapter = WalletAdapter()
+    private val adapter = WalletAdapter { viewModel.refresh() }
 
     private val screenRender = ScreenRenderFragmentLifecycle(this, ScreenRenderId.Portfolio)
 
