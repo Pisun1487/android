@@ -247,6 +247,7 @@ fun WalletScreen(
     LifecycleResumeEffect(isTop) {
         feature.refreshPushStatus()
         if (isTop) {
+            demoBalance = demoPreferences.getString("balance_usd", "0") ?: "0"
             feature.refreshPerps()
             feature.setResumed(true)
             feature.onScreenShown()
