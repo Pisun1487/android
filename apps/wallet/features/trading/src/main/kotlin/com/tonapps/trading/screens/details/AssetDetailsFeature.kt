@@ -602,26 +602,28 @@ class AssetDetailsFeature(
         walletId: String?,
         isMultichainWallet: Boolean,
         tronAddress: String?,
-    ): String? = try {
-        if (isMultichainWallet) {
-            val id = walletId ?: return null
-            accountRepo.findAccount(id, assetId, currencyOverride = "USD")?.rate?.price
-        } else {
-            val wallet = accountRepoLegacy.requiredSelectedWallet()
-            val tokens = tokenRepository.get(
-                currency = WalletCurrency.USD,
-                accountId = wallet.accountId,
-                network = wallet.network,
-                refresh = false,
-                tronAddress = tronAddress,
-            ) ?: return null
-            findAccountToken(details, tokens)?.rateNow?.value?.toPlainString()
+    ): String? {
+        return try {
+            if (isMultichainWallet) {
+                val id = walletId ?: return null
+                accountRepo.findAccount(id, assetId, currencyOverride = "USD")?.rate?.price
+            } else {
+                val wallet = accountRepoLegacy.requiredSelectedWallet()
+                val tokens = tokenRepository.get(
+                    currency = WalletCurrency.USD,
+                    accountId = wallet.accountId,
+                    network = wallet.network,
+                    refresh = false,
+                    tronAddress = tronAddress,
+                ) ?: return null
+                findAccountToken(details, tokens)?.rateNow?.value?.toPlainString()
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            L.e(e)
+            null
         }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Throwable) {
-        L.e(e)
-        null
     }
 
     private suspend fun loadAccount(walletId: String, currencyCode: String, forceRefresh: Boolean): AccountLoad {
