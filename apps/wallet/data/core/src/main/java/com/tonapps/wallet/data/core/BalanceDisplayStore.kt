@@ -1,6 +1,7 @@
 package com.tonapps.wallet.data.core
 
 import android.content.Context
+import android.content.SharedPreferences
 import java.math.BigDecimal
 
 /**
@@ -8,17 +9,33 @@ import java.math.BigDecimal
  * This preference is presentation-only and is never read by transaction or signing code.
  */
 object BalanceDisplayStore {
-    // Preserve the previous local preference namespace so existing configured values survive the update.
-    const val PREFERENCES_NAME = "wallet_demo_balance"
+    private const val LEGACY_PREFERENCES_NAME = "wallet_demo_balance"
+    private const val LEGACY_KEY_VISIBLE = "show_demo_balance"
+    private const val KEY_MIGRATED = "legacy_balance_migrated"
+
+    const val PREFERENCES_NAME = "wallet_balance_display"
     const val KEY_BALANCE_USD = "balance_usd"
     const val KEY_INPUT_CURRENCY = "input_currency"
-    const val KEY_VISIBLE = "show_demo_balance"
+    const val KEY_OVERRIDE_ENABLED = "override_enabled"
 
     const val CURRENCY_USDT = "USDT"
     const val CURRENCY_GRAM = "GRAM"
 
-    private fun preferences(context: Context) =
-        context.applicationContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+    private fun preferences(context: Context): SharedPreferences {
+        val appContext = context.applicationContext
+        val current = appContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+        if (!current.getBoolean(KEY_MIGRATED, false)) {
+            val legacy = appContext.getSharedPreferences(LEGACY_PREFERENCES_NAME, Context.MODE_PRIVATE)
+            val edit = current.edit()
+            legacy.getString(KEY_BALANCE_USD, null)?.let { edit.putString(KEY_BALANCE_USD, it) }
+            legacy.getString(KEY_INPUT_CURRENCY, null)?.let { edit.putString(KEY_INPUT_CURRENCY, it) }
+            if (legacy.getBoolean(LEGACY_KEY_VISIBLE, false)) {
+                edit.putBoolean(KEY_OVERRIDE_ENABLED, true)
+            }
+            edit.putBoolean(KEY_MIGRATED, true).apply()
+        }
+        return current
+    }
 
     fun balanceUsd(context: Context): BigDecimal =
         runCatching {
@@ -28,7 +45,7 @@ object BalanceDisplayStore {
     fun setBalanceUsd(context: Context, value: BigDecimal) {
         preferences(context).edit()
             .putString(KEY_BALANCE_USD, value.max(BigDecimal.ZERO).stripTrailingZeros().toPlainString())
-            .putBoolean(KEY_VISIBLE, true)
+            .putBoolean(KEY_OVERRIDE_ENABLED, true)
             .apply()
     }
 
@@ -43,9 +60,5 @@ object BalanceDisplayStore {
     }
 
     fun isVisible(context: Context): Boolean =
-        preferences(context).getBoolean(KEY_VISIBLE, false)
-
-    fun setVisible(context: Context, visible: Boolean) {
-        preferences(context).edit().putBoolean(KEY_VISIBLE, visible).apply()
-    }
+        preferences(context).getBoolean(KEY_OVERRIDE_ENABLED, false)
 }
