@@ -1,6 +1,7 @@
 package com.tonapps.trading.screens.details
 
 import android.content.Context
+import android.content.SharedPreferences
 import java.math.BigDecimal
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,6 +27,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -51,6 +53,7 @@ import com.tonapps.icu.TransactionDateFormatter
 import com.tonapps.perps.screens.portfolio.PerpsPositionsCard
 import com.tonapps.trading.percentDiffColor
 import com.tonapps.uikit.icon.UIKitIcon
+import com.tonapps.wallet.data.core.DemoBalanceStore
 import com.tonapps.wallet.data.events.tx.model.TxEvent
 import com.tonapps.wallet.features.events.components.ActivityEventCell
 import com.tonapps.wallet.features.events.data.EncryptedCommentEntity
@@ -253,206 +256,123 @@ internal fun DetailsBalanceSection(
     isStale: Boolean = false,
 ) {
     val context = LocalContext.current
-    val demoPreferences = remember(context) {
-        context.getSharedPreferences("wallet_demo_balance", Context.MODE_PRIVATE)
+    val preferences = remember(context) {
+        context.getSharedPreferences(DemoBalanceStore.PREFERENCES_NAME, Context.MODE_PRIVATE)
     }
     var demoBalanceUsd by remember(assetId) {
-        mutableStateOf(demoPreferences.getString("balance_usd", "0") ?: "0")
+        mutableStateOf(DemoBalanceStore.balanceUsd(context).toPlainString())
     }
-    val demoTokenAmount = remember(demoBalanceUsd, balance.demoRate, balance.demoCurrencyCode) {
-        val rate = balance.demoRate?.toBigDecimalOrNull()
-        val usd = demoBalanceUsd.toBigDecimalOrNull()
-        if (balance.demoCurrencyCode.equals("USD", ignoreCase = true) && rate != null && rate > BigDecimal.ZERO && usd != null) {
-            runCatching { usd.divide(rate, 8, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString() }.getOrNull()
-        } else null
+    var showDemo by remember(assetId) {
+        mutableStateOf(DemoBalanceStore.isVisible(context))
     }
-    var showDemoDialog by remember { mutableStateOf(false) }
-    var demoInput by remember { mutableStateOf("") }
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        MoonBundleTitleCell(
-            title = stringResource(Localization.your_balance)
-        )
-
-        MoonBundleCell {
-            TextCell(
-                title = {
-                    Column(
-                        modifier = Modifier.textShimmer(
-                            isActive = isStale,
-                            dimColor = UIKit.colorScheme.background.content,
-                        ),
-                    ) {
-                        BlurCrossfade(
-                            targetState = balance.balanceFormatted,
-                            contentAlignment = Alignment.CenterStart,
-                        ) { formatted ->
-                            MoonItemTitle(text = formatted)
-                        }
-                        if (balance.fiatFormatted.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(2.dp))
-                            BlurCrossfade(
-                                targetState = balance.fiatFormatted,
-                                contentAlignment = Alignment.CenterStart,
-                            ) { formatted ->
-                                MoonItemSubtitle(text = formatted, maxLines = 1)
-                            }
-                        }
-                    }
-                },
-                image = {
-                    MoonCutBadgedBox(
-                        badge = {
-                            chainImageUrl?.let {
-                                MoonItemImage(
-                                    image = chainImageUrl,
-                                    size = 20.dp
-                                )
-                            }
-                        },
-                        direction = BadgeDirection.EndBottom,
-                    ) {
-                        MoonItemImage(
-                            image = imageUrl,
-                            placeholder = painterResource(UIKitIcon.ic_illustration),
-                            size = 44.dp,
-                        )
-                    }
-                },
-                minHeight = 76.dp,
-            )
-        }
-        Spacer(modifier = Modifier.height(8.dp))
-
-        MoonBundleCell {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = "DEMO-БАЛАНС · ТОЛЬКО ВИЗУАЛЬНО",
-                    color = UIKit.colorScheme.accent.blue,
-                    style = UIKit.typography.label1,
-                )
-                Text(
-                    text = demoTokenAmount?.let { "$it $assetSymbol" } ?: "$demoBalanceUsd USD",
-                    color = UIKit.colorScheme.text.primary,
-                    style = UIKit.typography.label1,
-                )
-                Text(
-                    text = if (demoTokenAmount != null) "Эквивалент общей DEMO-суммы по текущему USD-курсу. Это не реальные средства и не влияет на транзакции или блокчейн." else "Общая DEMO-сумма в USD. Для пересчёта в токен нужен доступный курс в USD. Это не реальные средства.",
-                    color = UIKit.colorScheme.text.secondary,
-                    style = UIKit.typography.body2,
-                )
-                Button(onClick = {
-                    demoInput = ""
-                    showDemoDialog = true
-                }) {
-                    Text("Добавить DEMO-баланс")
-                }
+    DisposableEffect(preferences) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == DemoBalanceStore.KEY_BALANCE_USD) {
+                demoBalanceUsd = DemoBalanceStore.balanceUsd(context).toPlainString()
+            } else if (key == DemoBalanceStore.KEY_VISIBLE) {
+                showDemo = DemoBalanceStore.isVisible(context)
             }
         }
-        Spacer(modifier = Modifier.height(8.dp))
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
     }
+    val demoTokenAmount = remember(demoBalanceUsd, balance.demoRateUsd) {
+        val rate = balance.demoRateUsd?.toBigDecimalOrNull()
+        val usd = demoBalanceUsd.toBigDecimalOrNull()
+        if (rate != null && rate.signum() > 0 && usd != null) {
+            runCatching {
+                usd.divide(rate, 8, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
+            }.getOrNull()
+        } else null
+    }
+    val demoAmountText = demoTokenAmount?.let { "$it $assetSymbol" } ?: "$demoBalanceUsd USD"
 
-    if (showDemoDialog) {
-        AlertDialog(
-            onDismissRequest = { showDemoDialog = false },
-            title = { Text("Добавить DEMO-баланс") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Сумма останется отдельной демонстрацией и не будет использоваться для отправки или обмена.")
-                    OutlinedTextField(
-                        value = demoInput,
-                        onValueChange = { value ->
-                            demoInput = value.filter { it.isDigit() || it == '.' || it == ',' }
-                        },
-                        label = { Text("Сумма в USD") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+    Column(modifier = Modifier.fillMaxWidth()) {
+        MoonBundleTitleCell(title = stringResource(Localization.your_balance))
+        MoonBundleCell {
+            if (showDemo && demoBalanceUsd.toBigDecimalOrNull()?.signum() == 1) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = "DEMO-БАЛАНС · ТОЛЬКО ВИЗУАЛЬНО",
+                        color = UIKit.colorScheme.accent.blue,
+                        style = UIKit.typography.label1,
                     )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val addition = runCatching {
-                        BigDecimal(demoInput.trim().replace(',', '.'))
-                    }.getOrNull()
-                    if (addition != null && addition.signum() > 0) {
-                        val current = runCatching { BigDecimal(demoBalanceUsd) }
-                            .getOrDefault(BigDecimal.ZERO)
-                        demoBalanceUsd = current.add(addition).stripTrailingZeros().toPlainString()
-                        demoPreferences.edit().putString("balance_usd", demoBalanceUsd).apply()
-                        showDemoDialog = false
+                    Text(
+                        text = demoAmountText,
+                        color = UIKit.colorScheme.text.primary,
+                        style = UIKit.typography.label1,
+                    )
+                    Text(
+                        text = "Эквивалент рассчитан по доступному USD-курсу. Это не реальные средства и не влияет на транзакции или блокчейн.",
+                        color = UIKit.colorScheme.text.secondary,
+                        style = UIKit.typography.body2,
+                    )
+                    TextButton(onClick = {
+                        DemoBalanceStore.setVisible(context, false)
+                        showDemo = false
+                    }) {
+                        Text("Показать настоящий баланс")
                     }
-                }) {
-                    Text("Добавить")
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDemoDialog = false }) {
-                    Text("Отмена")
-                }
-            },
-        )
-    }
-}
-
-@Composable
-internal fun PerpsSection(
-    state: AssetPerpsState,
-    assetSymbol: String,
-    imageUrl: String,
-    onOpenMarket: (marketIndex: Int, symbol: String) -> Unit,
-) {
-    if (state == AssetPerpsState.Hidden) {
-        return
-    }
-    Column {
-        MoonBundleTitleCell(
-            title = stringResource(Localization.perp_position),
-        )
-        when (state) {
-            AssetPerpsState.Hidden -> Unit
-            AssetPerpsState.Loading -> PerpsPositionShimmer()
-            is AssetPerpsState.Banner -> MoonBundleCell(
-                onClick = { onOpenMarket(state.market.marketIndex, state.market.symbol) },
-            ) {
+            } else {
                 TextCell(
-                    title = stringResource(Localization.perps_asset_trade_title, assetSymbol),
-                    subtitle = state.market.maxLeverage?.let {
-                        stringResource(
-                            Localization.perps_asset_leverage_caption,
-                            stringResource(Localization.perps_leverage_value_pattern, it),
-                        )
-                    },
-                    maxLinesSubtitle = 2,
-                    tags = {
-                        MoonLabel(
-                            text = stringResource(Localization.badge_new),
-                            colors = MoonLabelDefault.blue(),
-                        )
+                    title = {
+                        Column(
+                            modifier = Modifier.textShimmer(
+                                isActive = isStale,
+                                dimColor = UIKit.colorScheme.background.content,
+                            ),
+                        ) {
+                            BlurCrossfade(
+                                targetState = balance.balanceFormatted,
+                                contentAlignment = Alignment.CenterStart,
+                            ) { formatted ->
+                                MoonItemTitle(text = formatted)
+                            }
+                            if (balance.fiatFormatted.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(2.dp))
+                                BlurCrossfade(
+                                    targetState = balance.fiatFormatted,
+                                    contentAlignment = Alignment.CenterStart,
+                                ) { formatted ->
+                                    MoonItemSubtitle(text = formatted, maxLines = 1)
+                                }
+                            }
+                        }
                     },
                     image = {
-                        MoonCircleIcon(
-                            painter = androidx.compose.ui.res.painterResource(UIKitIcon.ic_perps_28),
-                            color = UIKit.colorScheme.accent.blue.copy(alpha = 0.12f),
-                            size = 44.dp
-                        )
-                    },
-                    content = {
-                        MoonItemIcon(painterResource(UIKitIcon.ic_chevron_right_16))
+                        MoonCutBadgedBox(
+                            badge = {
+                                chainImageUrl?.let {
+                                    MoonItemImage(image = chainImageUrl, size = 20.dp)
+                                }
+                            },
+                            direction = BadgeDirection.EndBottom,
+                        ) {
+                            MoonItemImage(
+                                image = imageUrl,
+                                placeholder = painterResource(UIKitIcon.ic_illustration),
+                                size = 44.dp,
+                            )
+                        }
                     },
                     minHeight = 76.dp,
                 )
+                if (demoBalanceUsd.toBigDecimalOrNull()?.signum() == 1) {
+                    TextButton(
+                        modifier = Modifier.padding(start = 12.dp),
+                        onClick = {
+                            DemoBalanceStore.setVisible(context, true)
+                            showDemo = true
+                        },
+                    ) {
+                        Text("Показать DEMO-баланс")
+                    }
+                }
             }
-            is AssetPerpsState.Position -> PerpsPositionsCard(
-                positions = listOf(state.position.copy(position = state.position.position.copy(iconUrl = imageUrl))),
-                onOpenMarket = onOpenMarket,
-                onOpenMore = {},
-            )
         }
         Spacer(modifier = Modifier.height(16.dp))
     }
