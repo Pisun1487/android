@@ -406,7 +406,7 @@ class AssetDetailsFeature(
                 recentEvents = recentEvents,
                 recentActivities = recentActivities,
                 recentActivitiesWallet = recentActivitiesWallet,
-                demoRateUsd = demoRateUsd,
+                balanceRateUsd = balanceRateUsd,
             )
             perpLink.value = listedPerpMarket(details.asset)
             setState {
@@ -521,7 +521,7 @@ class AssetDetailsFeature(
             null
         }
         val isHidden = resolveAssetHidden(details, accountToken, account)
-        val demoRateUsd = loadDemoUsdRate(details, walletId, isMultichainWallet, tronAddress)
+        val balanceRateUsd = loadBalanceUsdRate(details, walletId, isMultichainWallet, tronAddress)
         val newSections = AssetDetailsSections.build(
             details = details,
             currencyCode = currencyCode,
@@ -531,7 +531,7 @@ class AssetDetailsFeature(
             recentActivities = recentActivities,
             recentActivitiesWallet = recentActivitiesWallet,
             account = account,
-            demoRateUsd = demoRateUsd,
+            balanceRateUsd = balanceRateUsd,
         )
         setState<AssetDetailsState.Data> {
             // sections were built from details captured before suspending; drop them if stale
@@ -597,7 +597,7 @@ class AssetDetailsFeature(
         }
     }
 
-    private suspend fun loadDemoUsdRate(
+    private suspend fun loadBalanceUsdRate(
         details: AssetDetailsResponse,
         walletId: String?,
         isMultichainWallet: Boolean,
