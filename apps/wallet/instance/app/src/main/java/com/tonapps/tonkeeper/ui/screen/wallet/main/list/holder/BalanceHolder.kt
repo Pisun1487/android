@@ -124,7 +124,7 @@ class BalanceHolder(
             }.getOrNull()
         }
         val convertedLabel = inputEquivalent?.let { "  ·  ≈ $it $inputCurrency" } ?: ""
-        balanceEditorLabel.text = "Настроенный баланс  ${formatBalanceUsd(configuredUsd)}$convertedLabel"
+        balanceEditorLabel.text = if (item.hiddenBalance) "Настроенный баланс скрыт" else "Настроенный баланс  ${formatBalanceUsd(configuredUsd)}$convertedLabel"
 
         if (item.hiddenBalance) {
             balanceView.shimmerActive = false
