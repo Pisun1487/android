@@ -174,7 +174,7 @@ sealed class Item(type: Int): BaseListItem(type), Parcelable {
             parcel.readBooleanCompat(),
             parcel.readEnum(BatteryView.EmptyState::class.java)!!,
             parcel.readBooleanCompat(),
-            parcel.readParcelableCompat(),
+            parcel.readBooleanCompat(),
             if (parcel.dataAvail() > 0) parcel.readParcelableCompat() else null,
         )
 
