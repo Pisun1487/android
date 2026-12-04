@@ -316,7 +316,8 @@ class TokenViewModel(
                     totalAvailableTransfers
                 } else {
                     null
-                }
+                },
+                tokenAddress = token.address,
             )
         )
         items.add(
