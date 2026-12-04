@@ -66,6 +66,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import uikit.extensions.collectFlow
 import java.math.BigDecimal
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.minutes
 
 class WalletViewModel(
@@ -574,10 +575,15 @@ class WalletViewModel(
         refresh: Boolean
     ): State.Assets? = withContext(Dispatchers.IO) {
         assetsManager.getAssets(wallet, currency, refresh)?.let {
-            val demoUsdRates = runCatching {
+            val demoUsdRates = try {
                 assetsManager.getTokens(wallet, WalletCurrency.USD, refresh)
                     .associate { token -> token.token.address to token.token.rateNow }
-            }.getOrDefault(emptyMap())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                L.e(e)
+                emptyMap()
+            }
             State.Assets(
                 currency = currency,
                 list = it.sort(wallet, settingsRepository),
