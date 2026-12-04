@@ -34,8 +34,7 @@ data class AssetDetailsSections(
         val token: TokenEntity? = null,
         val balanceFormatted: String,
         val fiatFormatted: String,
-        val demoRate: String? = null,
-        val demoCurrencyCode: String? = null,
+        val demoRateUsd: String? = null,
     )
 
     data class About(
@@ -103,9 +102,10 @@ data class AssetDetailsSections(
             recentEvents: List<RecentEvents.Item>?,
             recentActivities: List<HistoryEventEntity>?,
             recentActivitiesWallet: McWalletEntity?,
+            demoRateUsd: String? = null,
         ): AssetDetailsSections {
             return AssetDetailsSections(
-                balance = buildBalance(accountToken, account, hiddenBalance = hiddenBalances),
+                balance = buildBalance(accountToken, account, hiddenBalance = hiddenBalances, demoRateUsd = demoRateUsd),
                 about = buildAbout(details),
                 overview = buildOverview(details, currencyCode),
                 trading = buildTrading(details.sections.tradingActivity, details.infoSource, currencyCode),
@@ -123,6 +123,7 @@ data class AssetDetailsSections(
             accountToken: AccountTokenEntity?,
             account: AccountWithDetails?,
             hiddenBalance: Boolean,
+            demoRateUsd: String?,
         ): Balance? {
             // Sell in the bottom bar and Send/Cash sell in the actions row are gated on this
             // section being present, so a zero balance must produce no section at all.
@@ -138,8 +139,7 @@ data class AssetDetailsSections(
                         } else {
                             HIDDEN_BALANCE
                         },
-                        demoRate = account.rate?.price,
-                        demoCurrencyCode = account.rate?.currencyCode,
+                        demoRateUsd = demoRateUsd,
                     )
                 }
                 return Balance(
@@ -153,8 +153,7 @@ data class AssetDetailsSections(
                             rate = it.value
                         )
                     } ?: "",
-                    demoRate = account.rate?.price,
-                    demoCurrencyCode = account.rate?.currencyCode,
+                    demoRateUsd = demoRateUsd,
                 )
             }
 
@@ -167,8 +166,7 @@ data class AssetDetailsSections(
                     token = token.token,
                     balanceFormatted = HIDDEN_BALANCE,
                     fiatFormatted = HIDDEN_BALANCE,
-                    demoRate = token.rateNow.value.toPlainString(),
-                    demoCurrencyCode = token.fiatCurrency.code,
+                    demoRateUsd = demoRateUsd,
                 )
             }
             return Balance(
@@ -181,8 +179,7 @@ data class AssetDetailsSections(
                     currency = token.fiatCurrency.code,
                     value = token.fiat,
                 ).toString(),
-                demoRate = token.rateNow.value.toPlainString(),
-                demoCurrencyCode = token.fiatCurrency.code,
+                demoRateUsd = demoRateUsd,
             )
         }
 
