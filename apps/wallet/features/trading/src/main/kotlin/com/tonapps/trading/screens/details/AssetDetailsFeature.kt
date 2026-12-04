@@ -396,7 +396,7 @@ class AssetDetailsFeature(
             val isFavorite = tradingRepository.isFavoriteAsset(assetId)
             val hasBalance = isMultichainWallet || details.asset.isTonOrTronChain()
             val isSwapUnavailable = !isMultichainWallet && isLegacyTronSwapUnavailable(walletId)
-            val demoRateUsd = loadDemoUsdRate(details, walletId, isMultichainWallet, tronAddress)
+            val balanceRateUsd = loadBalanceUsdRate(details, walletId, isMultichainWallet, tronAddress)
             val sections = AssetDetailsSections.build(
                 details = details,
                 currencyCode = currencyCode,
