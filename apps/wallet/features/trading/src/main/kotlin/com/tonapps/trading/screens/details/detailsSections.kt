@@ -1,7 +1,5 @@
 package com.tonapps.trading.screens.details
 
-import android.content.Context
-import android.content.SharedPreferences
 import java.math.BigDecimal
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,7 +51,7 @@ import com.tonapps.icu.TransactionDateFormatter
 import com.tonapps.perps.screens.portfolio.PerpsPositionsCard
 import com.tonapps.trading.percentDiffColor
 import com.tonapps.uikit.icon.UIKitIcon
-import com.tonapps.wallet.data.core.DemoBalanceStore
+import com.tonapps.wallet.data.core.BalanceDisplayStore
 import com.tonapps.wallet.data.events.tx.model.TxEvent
 import com.tonapps.wallet.features.events.components.ActivityEventCell
 import com.tonapps.wallet.features.events.data.EncryptedCommentEntity
@@ -257,12 +255,12 @@ internal fun DetailsBalanceSection(
 ) {
     val context = LocalContext.current
     val preferences = remember(context) {
-        context.getSharedPreferences(DemoBalanceStore.PREFERENCES_NAME, Context.MODE_PRIVATE)
+        context.getSharedPreferences(BalanceDisplayStore.PREFERENCES_NAME, Context.MODE_PRIVATE)
     }
-    var demoBalanceUsd by remember(assetId) {
+    var configuredBalanceUsd by remember(assetId) {
         mutableStateOf(DemoBalanceStore.balanceUsd(context).toPlainString())
     }
-    var showDemo by remember(assetId) {
+    var showConfiguredBalance by remember(assetId) {
         mutableStateOf(DemoBalanceStore.isVisible(context))
     }
     DisposableEffect(preferences) {
@@ -276,7 +274,7 @@ internal fun DetailsBalanceSection(
         preferences.registerOnSharedPreferenceChangeListener(listener)
         onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
     }
-    val demoTokenAmount = remember(demoBalanceUsd, balance.demoRateUsd) {
+    val configuredTokenAmount = remember(demoBalanceUsd, balance.balanceRateUsd) {
         val rate = balance.demoRateUsd?.toBigDecimalOrNull()
         val usd = demoBalanceUsd.toBigDecimalOrNull()
         if (rate != null && rate.signum() > 0 && usd != null) {
@@ -285,7 +283,7 @@ internal fun DetailsBalanceSection(
             }.getOrNull()
         } else null
     }
-    val demoAmountText = demoTokenAmount?.let { "$it $assetSymbol" } ?: "$demoBalanceUsd USD"
+    val configuredAmountText = demoTokenAmount?.let { "$it $assetSymbol" } ?: "$demoBalanceUsd USD"
 
     Column(modifier = Modifier.fillMaxWidth()) {
         MoonBundleTitleCell(title = stringResource(Localization.your_balance))
@@ -296,7 +294,7 @@ internal fun DetailsBalanceSection(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = "DEMO-БАЛАНС · ТОЛЬКО ВИЗУАЛЬНО",
+                        text = "Баланс",
                         color = UIKit.colorScheme.accent.blue,
                         style = UIKit.typography.label1,
                     )
@@ -369,7 +367,7 @@ internal fun DetailsBalanceSection(
                             showDemo = true
                         },
                     ) {
-                        Text("Показать DEMO-баланс")
+                        Text("Показать настроенный баланс")
                     }
                 }
             }
