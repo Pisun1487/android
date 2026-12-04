@@ -57,7 +57,7 @@ sealed class State {
         val currency: WalletCurrency,
         val list: List<AssetsEntity>,
         val fromCache: Boolean,
-        val demoUsdRates: Map<String, Coins> = emptyMap(),
+        val balanceUsdRates: Map<String, Coins> = emptyMap(),
     ): State() {
 
         val size: Int
@@ -210,8 +210,8 @@ sealed class State {
                 },
                 prefixYourAddress = prefixYourAddress,
                 stale = balanceStale,
-                demoGramRateUsd = assets.demoUsdRates[TokenEntity.TON.address],
-                demoUsdtRateUsd = assets.demoUsdRates[TokenEntity.USDT.address],
+                balanceGramRateUsd = assets.demoUsdRates[TokenEntity.TON.address],
+                balanceUsdtRateUsd = assets.demoUsdRates[TokenEntity.USDT.address],
             )
         }
 
