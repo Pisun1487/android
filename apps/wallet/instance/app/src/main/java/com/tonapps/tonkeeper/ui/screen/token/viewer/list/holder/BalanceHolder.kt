@@ -46,7 +46,7 @@ class BalanceHolder(parent: ViewGroup): Holder<Item.Balance>(parent, R.layout.vi
         val demoKey = "${item.wallet.id}_${item.tokenAddress}"
         fun refreshDemoBalance() {
             val value = demoPrefs.getString(demoKey, "0") ?: "0"
-            demoBalanceView.text = "DEMO-баланс: $value ${item.balance.substringBefore(' ')}"
+            demoBalanceView.text = "DEMO-баланс: $value ${item.balance.toString().substringAfter(' ', "")}"
         }
         refreshDemoBalance()
         demoBalanceButton.setOnClickListener {
