@@ -188,8 +188,8 @@ sealed class Item(type: Int): BaseListItem(type), Parcelable {
             dest.writeBooleanCompat(showBattery)
             dest.writeEnum(batteryEmptyState)
             dest.writeBooleanCompat(prefixYourAddress)
-            dest.writeParcelable(demoGramRateUsd, flags)
-            dest.writeParcelable(demoUsdtRateUsd, flags)
+            dest.writeParcelable(balanceGramRateUsd, flags)
+            dest.writeParcelable(balanceUsdtRateUsd, flags)
         }
 
         companion object CREATOR : Parcelable.Creator<Balance> {
