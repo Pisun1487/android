@@ -57,6 +57,7 @@ sealed class State {
         val currency: WalletCurrency,
         val list: List<AssetsEntity>,
         val fromCache: Boolean,
+        val demoUsdRates: Map<String, Coins> = emptyMap(),
     ): State() {
 
         val size: Int
@@ -158,6 +159,7 @@ sealed class State {
                         wallet = wallet,
                         showNetwork = asset.token.isUsdt || asset.token.isTrc20,
                         apyFormatted = maxStakingApyFormatted.takeIf { asset.token.isTon },
+                        demoUsdRate = assets.demoUsdRates[asset.token.address],
                     )
                     uiItems.add(item)
                 }
@@ -208,6 +210,8 @@ sealed class State {
                 },
                 prefixYourAddress = prefixYourAddress,
                 stale = balanceStale,
+                demoGramRateUsd = assets.demoUsdRates[TokenEntity.TON.address],
+                demoUsdtRateUsd = assets.demoUsdRates[TokenEntity.USDT.address],
             )
         }
 
