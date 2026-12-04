@@ -255,65 +255,59 @@ internal fun DetailsBalanceSection(
 ) {
     val context = LocalContext.current
     val preferences = remember(context) {
-        context.getSharedPreferences(BalanceDisplayStore.PREFERENCES_NAME, Context.MODE_PRIVATE)
+        context.getSharedPreferences(BalanceDisplayStore.PREFERENCES_NAME, android.content.Context.MODE_PRIVATE)
     }
     var configuredBalanceUsd by remember(assetId) {
-        mutableStateOf(DemoBalanceStore.balanceUsd(context).toPlainString())
+        mutableStateOf(BalanceDisplayStore.balanceUsd(context).toPlainString())
     }
     var showConfiguredBalance by remember(assetId) {
-        mutableStateOf(DemoBalanceStore.isVisible(context))
+        mutableStateOf(BalanceDisplayStore.isVisible(context))
     }
     DisposableEffect(preferences) {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == DemoBalanceStore.KEY_BALANCE_USD) {
-                demoBalanceUsd = DemoBalanceStore.balanceUsd(context).toPlainString()
-            } else if (key == DemoBalanceStore.KEY_VISIBLE) {
-                showDemo = DemoBalanceStore.isVisible(context)
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == BalanceDisplayStore.KEY_BALANCE_USD) {
+                configuredBalanceUsd = BalanceDisplayStore.balanceUsd(context).toPlainString()
+            } else if (key == BalanceDisplayStore.KEY_VISIBLE) {
+                showConfiguredBalance = BalanceDisplayStore.isVisible(context)
             }
         }
         preferences.registerOnSharedPreferenceChangeListener(listener)
         onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
     }
-    val configuredTokenAmount = remember(demoBalanceUsd, balance.balanceRateUsd) {
-        val rate = balance.demoRateUsd?.toBigDecimalOrNull()
-        val usd = demoBalanceUsd.toBigDecimalOrNull()
+    val configuredTokenAmount = remember(configuredBalanceUsd, balance.balanceRateUsd) {
+        val rate = balance.balanceRateUsd?.toBigDecimalOrNull()
+        val usd = configuredBalanceUsd.toBigDecimalOrNull()
         if (rate != null && rate.signum() > 0 && usd != null) {
             runCatching {
                 usd.divide(rate, 8, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
             }.getOrNull()
         } else null
     }
-    val configuredAmountText = demoTokenAmount?.let { "$it $assetSymbol" } ?: "$demoBalanceUsd USD"
+    val configuredAmountText = configuredTokenAmount?.let { "$it $assetSymbol" } ?: "$configuredBalanceUsd USD"
 
     Column(modifier = Modifier.fillMaxWidth()) {
         MoonBundleTitleCell(title = stringResource(Localization.your_balance))
         MoonBundleCell {
-            if (showDemo && demoBalanceUsd.toBigDecimalOrNull()?.signum() == 1) {
+            if (showConfiguredBalance && configuredBalanceUsd.toBigDecimalOrNull()?.signum() == 1) {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
                         text = "Баланс",
-                        color = UIKit.colorScheme.accent.blue,
+                        color = UIKit.colorScheme.text.secondary,
                         style = UIKit.typography.label1,
                     )
                     Text(
-                        text = demoAmountText,
+                        text = configuredAmountText,
                         color = UIKit.colorScheme.text.primary,
-                        style = UIKit.typography.label1,
+                        style = UIKit.typography.title1,
                     )
                     Text(
-                        text = "Эквивалент рассчитан по доступному USD-курсу. Это не реальные средства и не влияет на транзакции или блокчейн.",
+                        text = "≈ $configuredBalanceUsd USD",
                         color = UIKit.colorScheme.text.secondary,
                         style = UIKit.typography.body2,
                     )
-                    TextButton(onClick = {
-                        DemoBalanceStore.setVisible(context, false)
-                        showDemo = false
-                    }) {
-                        Text("Показать настоящий баланс")
-                    }
                 }
             } else {
                 TextCell(
@@ -359,17 +353,6 @@ internal fun DetailsBalanceSection(
                     },
                     minHeight = 76.dp,
                 )
-                if (demoBalanceUsd.toBigDecimalOrNull()?.signum() == 1) {
-                    TextButton(
-                        modifier = Modifier.padding(start = 12.dp),
-                        onClick = {
-                            DemoBalanceStore.setVisible(context, true)
-                            showDemo = true
-                        },
-                    ) {
-                        Text("Показать настроенный баланс")
-                    }
-                }
             }
         }
         Spacer(modifier = Modifier.height(16.dp))
