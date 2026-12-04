@@ -10,8 +10,6 @@ import com.tonapps.blockchain.contract.Blockchain
 import com.tonapps.blockchain.model.legacy.TokenEntity
 import com.tonapps.bus.generated.Events.AssetScreen.AssetScreenFrom
 import com.tonapps.extensions.isLocal
-import com.tonapps.icu.Coins
-import com.tonapps.icu.CurrencyFormatter
 import com.tonapps.icu.CurrencyFormatter.withCustomSymbol
 import com.tonapps.tonkeeper.extensions.buildRateString
 import com.tonapps.tonkeeper.ui.screen.token.viewer.TokenScreen
@@ -21,7 +19,6 @@ import com.tonapps.trading.AssetsFragment
 import com.tonapps.uikit.color.accentOrangeColor
 import com.tonapps.uikit.color.textSecondaryColor
 import com.tonapps.uikit.icon.UIKitIcon
-import com.tonapps.wallet.data.core.DemoBalanceStore
 import com.tonapps.wallet.data.core.HIDDEN_BALANCE
 import com.tonapps.wallet.localization.Localization
 import uikit.extensions.badgeDefault
@@ -69,46 +66,26 @@ class TokenHolder(parent: ViewGroup): Holder<Item.Token>(parent, R.layout.view_c
             setNetworkIcon(item.blockchain)
         }
 
-        val demoVisible = DemoBalanceStore.isVisible(context) && DemoBalanceStore.balanceUsd(context).signum() > 0
-        if (demoVisible) {
-            val demoUsd = DemoBalanceStore.balanceUsd(context)
-            val usdRate = item.demoUsdRate
-            val tokenAmount = usdRate?.takeIf { it.isPositive }?.let { rate ->
-                runCatching {
-                    demoUsd.divide(rate.value, maxOf(8, item.balance.decimals), java.math.RoundingMode.HALF_UP)
-                }.getOrNull()
-            }
-            balanceView.text = tokenAmount?.let { value ->
-                CurrencyFormatter.format(
-                    value = Coins.of(value, item.balance.decimals),
-                    compact = true,
-                ).withCustomSymbol(context)
-            } ?: "—"
-            balanceFiatView.visibility = View.VISIBLE
-            balanceFiatView.text = "DEMO · ${CurrencyFormatter.formatFiat("USD", Coins.of(demoUsd))}"
-            rateView.visibility = View.GONE
+        balanceView.text = if (item.hiddenBalance) {
+            HIDDEN_BALANCE
         } else {
-            balanceView.text = if (item.hiddenBalance) {
-                HIDDEN_BALANCE
-            } else {
-                item.balanceFormat.withCustomSymbol(context)
-            }
-
-            if (item.testnet) {
-                rateView.visibility = View.GONE
-                balanceFiatView.visibility = View.GONE
-            } else {
-                balanceFiatView.visibility = View.VISIBLE
-                if (item.hiddenBalance) {
-                    balanceFiatView.text = HIDDEN_BALANCE
-                } else {
-                    balanceFiatView.text = item.fiatFormat.withCustomSymbol(context)
-                }
-                setRate(item.rate, item.rateDiff24h, item.verified)
-            }
+            item.balanceFormat.withCustomSymbol(context)
         }
 
-        if (item.isUSDe && item.balance.isZero && !demoVisible) {
+        if (item.testnet) {
+            rateView.visibility = View.GONE
+            balanceFiatView.visibility = View.GONE
+        } else {
+            balanceFiatView.visibility = View.VISIBLE
+            if (item.hiddenBalance) {
+                balanceFiatView.text = HIDDEN_BALANCE
+            } else {
+                balanceFiatView.text = item.fiatFormat.withCustomSymbol(context)
+            }
+            setRate(item.rate, item.rateDiff24h, item.verified)
+        }
+
+        if (item.isUSDe && item.balance.isZero) {
             balanceContainerView.visibility = View.GONE
             openButtonView.visibility = View.VISIBLE
             openButtonView.setMoonOnClickListener {
