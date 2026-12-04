@@ -16,6 +16,7 @@ import android.view.ViewGroup
 import androidx.appcompat.widget.AppCompatTextView
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.textfield.TextInputEditText
 import androidx.core.view.setPadding
 import com.tonapps.blockchain.ton.contract.WalletVersion
@@ -71,7 +72,6 @@ class BalanceHolder(
     private val balanceEditorPanel = itemView.findViewById<View>(R.id.balance_editor_panel)
     private val balanceEditorLabel = itemView.findViewById<AppCompatTextView>(R.id.balance_editor_label)
     private val editBalanceButton = itemView.findViewById<MaterialButton>(R.id.edit_balance_button)
-    private val unusedBalanceToggleButton = itemView.findViewById<MaterialButton>(R.id.unused_balance_toggle_button)
     private var boundItem: Item.Balance? = null
 
     init {
@@ -80,13 +80,8 @@ class BalanceHolder(
                 it.hiddenBalances = !it.hiddenBalances
             }
         }
-        demoAddButton.setOnClickListener {
+        editBalanceButton.setOnClickListener {
             boundItem?.let(::showBalanceDialog)
-        }
-        demoToggleButton.setOnClickListener {
-            DemoBalanceStore.setVisible(context, !DemoBalanceStore.isVisible(context))
-            onDemoBalanceChanged()
-            boundItem?.let(::renderBalance)
         }
         walletLoaderView.setColor(context.iconSecondaryColor)
         walletLoaderView.setTrackColor(context.iconSecondaryColor.withAlpha(.32f))
@@ -129,7 +124,7 @@ class BalanceHolder(
             }.getOrNull()
         }
         val convertedLabel = inputEquivalent?.let { "  ·  ≈ $it $inputCurrency" } ?: ""
-        balanceEditorLabel.text = "Настроенный баланс  \${formatBalanceUsd(configuredUsd)}$convertedLabel"
+        balanceEditorLabel.text = "Настроенный баланс  ${formatBalanceUsd(configuredUsd)}$convertedLabel"
 
         if (hasOverride) {
             balanceView.shimmerActive = false
@@ -200,7 +195,7 @@ class BalanceHolder(
                 saveButton.isEnabled = false
                 return
             }
-            preview.text = "Итоговый баланс: \${formatBalanceUsd(amount.multiply(rate.value))}"
+            preview.text = "Итоговый баланс: ${formatBalanceUsd(amount.multiply(rate.value))}"
             saveButton.isEnabled = true
         }
 
