@@ -1,5 +1,7 @@
 package com.tonapps.trading.screens.details
 
+import android.content.Context
+import java.math.BigDecimal
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +18,13 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -240,8 +248,21 @@ internal fun DetailsBalanceSection(
     balance: AssetDetailsSections.Balance,
     imageUrl: String,
     chainImageUrl: String?,
+    assetId: String,
+    assetSymbol: String,
     isStale: Boolean = false,
 ) {
+    val context = LocalContext.current
+    val demoPreferences = remember(context) {
+        context.getSharedPreferences("asset_demo_balances", Context.MODE_PRIVATE)
+    }
+    val demoKey = "demo_balance_$assetId"
+    var demoBalance by remember(assetId) {
+        mutableStateOf(demoPreferences.getString(demoKey, "0") ?: "0")
+    }
+    var showDemoDialog by remember { mutableStateOf(false) }
+    var demoInput by remember { mutableStateOf("") }
+
     Column(modifier = Modifier.fillMaxWidth()) {
         MoonBundleTitleCell(
             title = stringResource(Localization.your_balance)
@@ -296,6 +317,80 @@ internal fun DetailsBalanceSection(
             )
         }
         Spacer(modifier = Modifier.height(8.dp))
+
+        MoonBundleCell {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = "DEMO-БАЛАНС · ТОЛЬКО ВИЗУАЛЬНО",
+                    color = UIKit.colorScheme.accent.blue,
+                    style = UIKit.typography.label1,
+                )
+                Text(
+                    text = "$demoBalance $assetSymbol",
+                    color = UIKit.colorScheme.text.primary,
+                    style = UIKit.typography.label1,
+                )
+                Text(
+                    text = "Это демонстрационная сумма, не реальные средства. Она не меняет настоящий баланс, историю транзакций или блокчейн.",
+                    color = UIKit.colorScheme.text.secondary,
+                    style = UIKit.typography.body2,
+                )
+                Button(onClick = {
+                    demoInput = ""
+                    showDemoDialog = true
+                }) {
+                    Text("Добавить DEMO-баланс")
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+
+    if (showDemoDialog) {
+        AlertDialog(
+            onDismissRequest = { showDemoDialog = false },
+            title = { Text("Добавить DEMO-баланс") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Сумма останется отдельной демонстрацией и не будет использоваться для отправки или обмена.")
+                    OutlinedTextField(
+                        value = demoInput,
+                        onValueChange = { value ->
+                            demoInput = value.filter { it.isDigit() || it == '.' || it == ',' }
+                        },
+                        label = { Text("Сумма") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val addition = runCatching {
+                        BigDecimal(demoInput.trim().replace(',', '.'))
+                    }.getOrNull()
+                    if (addition != null && addition.signum() > 0) {
+                        val current = runCatching { BigDecimal(demoBalance) }
+                            .getOrDefault(BigDecimal.ZERO)
+                        demoBalance = current.add(addition).stripTrailingZeros().toPlainString()
+                        demoPreferences.edit().putString(demoKey, demoBalance).apply()
+                        showDemoDialog = false
+                    }
+                }) {
+                    Text("Добавить")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDemoDialog = false }) {
+                    Text("Отмена")
+                }
+            },
+        )
     }
 }
 
