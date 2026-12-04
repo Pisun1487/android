@@ -588,7 +588,7 @@ class WalletViewModel(
                 currency = currency,
                 list = it.sort(wallet, settingsRepository),
                 fromCache = !refresh,
-                demoUsdRates = demoUsdRates,
+                balanceUsdRates = balanceUsdRates,
             )
         }
     }
