@@ -34,6 +34,8 @@ data class AssetDetailsSections(
         val token: TokenEntity? = null,
         val balanceFormatted: String,
         val fiatFormatted: String,
+        val demoRate: String? = null,
+        val demoCurrencyCode: String? = null,
     )
 
     data class About(
@@ -136,6 +138,8 @@ data class AssetDetailsSections(
                         } else {
                             HIDDEN_BALANCE
                         },
+                        demoRate = account.rate?.price,
+                        demoCurrencyCode = account.rate?.currencyCode,
                     )
                 }
                 return Balance(
@@ -149,6 +153,8 @@ data class AssetDetailsSections(
                             rate = it.value
                         )
                     } ?: "",
+                    demoRate = account.rate?.price,
+                    demoCurrencyCode = account.rate?.currencyCode,
                 )
             }
 
@@ -161,6 +167,8 @@ data class AssetDetailsSections(
                     token = token.token,
                     balanceFormatted = HIDDEN_BALANCE,
                     fiatFormatted = HIDDEN_BALANCE,
+                    demoRate = token.rateNow.toString(),
+                    demoCurrencyCode = token.fiatCurrency.code,
                 )
             }
             return Balance(
@@ -173,6 +181,8 @@ data class AssetDetailsSections(
                     currency = token.fiatCurrency.code,
                     value = token.fiat,
                 ).toString(),
+                demoRate = token.rateNow.toString(),
+                demoCurrencyCode = token.fiatCurrency.code,
             )
         }
 
