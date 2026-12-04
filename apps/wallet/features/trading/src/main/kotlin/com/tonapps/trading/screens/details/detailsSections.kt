@@ -267,7 +267,7 @@ internal fun DetailsBalanceSection(
         val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == BalanceDisplayStore.KEY_BALANCE_USD) {
                 configuredBalanceUsd = BalanceDisplayStore.balanceUsd(context).toPlainString()
-            } else if (key == BalanceDisplayStore.KEY_VISIBLE) {
+            } else if (key == BalanceDisplayStore.KEY_OVERRIDE_ENABLED) {
                 showConfiguredBalance = BalanceDisplayStore.isVisible(context)
             }
         }
