@@ -256,9 +256,15 @@ internal fun DetailsBalanceSection(
     val demoPreferences = remember(context) {
         context.getSharedPreferences("asset_demo_balances", Context.MODE_PRIVATE)
     }
-    val demoKey = "demo_balance_$assetId"
-    var demoBalance by remember(assetId) {
-        mutableStateOf(demoPreferences.getString(demoKey, "0") ?: "0")
+    var demoBalanceUsd by remember(assetId) {
+        mutableStateOf(demoPreferences.getString("balance_usd", "0") ?: "0")
+    }
+    val demoTokenAmount = remember(demoBalanceUsd, balance.demoRate, balance.demoCurrencyCode) {
+        val rate = balance.demoRate?.toBigDecimalOrNull()
+        val usd = demoBalanceUsd.toBigDecimalOrNull()
+        if (balance.demoCurrencyCode.equals("USD", ignoreCase = true) && rate != null && rate > BigDecimal.ZERO && usd != null) {
+            runCatching { usd.divide(rate, 8, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString() }.getOrNull()
+        } else null
     }
     var showDemoDialog by remember { mutableStateOf(false) }
     var demoInput by remember { mutableStateOf("") }
@@ -331,12 +337,12 @@ internal fun DetailsBalanceSection(
                     style = UIKit.typography.label1,
                 )
                 Text(
-                    text = "$demoBalance $assetSymbol",
+                    text = demoTokenAmount?.let { "$it $assetSymbol" } ?: "$demoBalanceUsd USD",
                     color = UIKit.colorScheme.text.primary,
                     style = UIKit.typography.label1,
                 )
                 Text(
-                    text = "Это демонстрационная сумма, не реальные средства. Она не меняет настоящий баланс, историю транзакций или блокчейн.",
+                    text = if (demoTokenAmount != null) "Эквивалент общей DEMO-суммы по текущему USD-курсу. Это не реальные средства и не влияет на транзакции или блокчейн." else "Общая DEMO-сумма в USD. Для пересчёта в токен нужен доступный курс в USD. Это не реальные средства.",
                     color = UIKit.colorScheme.text.secondary,
                     style = UIKit.typography.body2,
                 )
@@ -363,7 +369,7 @@ internal fun DetailsBalanceSection(
                         onValueChange = { value ->
                             demoInput = value.filter { it.isDigit() || it == '.' || it == ',' }
                         },
-                        label = { Text("Сумма") },
+                        label = { Text("Сумма в USD") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     )
@@ -375,10 +381,10 @@ internal fun DetailsBalanceSection(
                         BigDecimal(demoInput.trim().replace(',', '.'))
                     }.getOrNull()
                     if (addition != null && addition.signum() > 0) {
-                        val current = runCatching { BigDecimal(demoBalance) }
+                        val current = runCatching { BigDecimal(demoBalanceUsd) }
                             .getOrDefault(BigDecimal.ZERO)
-                        demoBalance = current.add(addition).stripTrailingZeros().toPlainString()
-                        demoPreferences.edit().putString(demoKey, demoBalance).apply()
+                        demoBalanceUsd = current.add(addition).stripTrailingZeros().toPlainString()
+                        demoPreferences.edit().putString("balance_usd", demoBalanceUsd).apply()
                         showDemoDialog = false
                     }
                 }) {
