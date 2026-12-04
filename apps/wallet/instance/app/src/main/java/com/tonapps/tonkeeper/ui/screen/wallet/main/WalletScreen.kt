@@ -148,6 +148,7 @@ class WalletScreen(wallet: WalletEntity): MainScreen.Child(R.layout.fragment_wal
         super.onHiddenChanged(hidden)
         screenRender.onHiddenChanged(hidden)
         if (!hidden) {
+            adapter.notifyDataSetChanged()
             viewModel.onScreenShown()
         }
     }
