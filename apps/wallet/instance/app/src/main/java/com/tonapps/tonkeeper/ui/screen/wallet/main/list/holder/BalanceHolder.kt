@@ -183,6 +183,14 @@ class BalanceHolder(
             item.balanceUsdtRateUsd
         }
 
+        selectedRate()?.takeIf { it.isPositive }?.let { rate ->
+            val currentAmount = BalanceDisplayStore.balanceUsd(context)
+                .divide(rate.value, 8, java.math.RoundingMode.HALF_UP)
+                .stripTrailingZeros()
+                .toPlainString()
+            if (currentAmount != "0") amountInput.setText(currentAmount)
+        }
+
         fun updatePreview() {
             val amount = amountInput.text?.toString()?.trim()?.replace(',', '.')?.toBigDecimalOrNull()
             val rate = selectedRate()
