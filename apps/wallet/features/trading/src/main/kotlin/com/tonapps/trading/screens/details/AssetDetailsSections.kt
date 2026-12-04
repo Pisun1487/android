@@ -167,7 +167,7 @@ data class AssetDetailsSections(
                     token = token.token,
                     balanceFormatted = HIDDEN_BALANCE,
                     fiatFormatted = HIDDEN_BALANCE,
-                    demoRate = token.rateNow.toString(),
+                    demoRate = token.rateNow.value.toPlainString(),
                     demoCurrencyCode = token.fiatCurrency.code,
                 )
             }
@@ -181,7 +181,7 @@ data class AssetDetailsSections(
                     currency = token.fiatCurrency.code,
                     value = token.fiat,
                 ).toString(),
-                demoRate = token.rateNow.toString(),
+                demoRate = token.rateNow.value.toPlainString(),
                 demoCurrencyCode = token.fiatCurrency.code,
             )
         }
