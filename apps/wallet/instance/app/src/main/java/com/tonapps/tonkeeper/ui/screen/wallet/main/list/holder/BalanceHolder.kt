@@ -126,15 +126,7 @@ class BalanceHolder(
         val convertedLabel = inputEquivalent?.let { "  ·  ≈ $it $inputCurrency" } ?: ""
         balanceEditorLabel.text = "Настроенный баланс  ${formatBalanceUsd(configuredUsd)}$convertedLabel"
 
-        if (hasOverride) {
-            balanceView.shimmerActive = false
-            balanceView.cancelTextSwap()
-            balanceView.text = formatBalanceUsd(configuredUsd)
-            balanceView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 40f)
-            balanceView.background = null
-            balanceView.setPadding(0)
-            balanceView.translationY = 0f
-        } else if (item.hiddenBalance) {
+        if (item.hiddenBalance) {
             balanceView.shimmerActive = false
             balanceView.cancelTextSwap()
             balanceView.text = HIDDEN_BALANCE
@@ -142,6 +134,14 @@ class BalanceHolder(
             balanceView.background = HiddenBalanceDrawable(context)
             balanceView.setPaddingHorizontal(12.dp)
             balanceView.translationY = 6f.dp
+        } else if (hasOverride) {
+            balanceView.shimmerActive = false
+            balanceView.cancelTextSwap()
+            balanceView.text = formatBalanceUsd(configuredUsd)
+            balanceView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 40f)
+            balanceView.background = null
+            balanceView.setPadding(0)
+            balanceView.translationY = 0f
         } else {
             val balance = item.balance.withCustomSymbol(context)
             if (TextUtils.equals(balanceView.text, HIDDEN_BALANCE)) {
