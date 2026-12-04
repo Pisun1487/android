@@ -209,10 +209,19 @@ class BalanceHolder(
 
         currencyToggle.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (isChecked) {
+                val previousUsd = amountInput.text?.toString()?.trim()?.replace(',', '.')?.toBigDecimalOrNull()
+                    ?.let { amount -> selectedRate()?.takeIf { it.isPositive }?.let { amount.multiply(it.value) } }
                 selectedCurrency = if (checkedId == R.id.balance_currency_gram) {
                     BalanceDisplayStore.CURRENCY_GRAM
                 } else {
                     BalanceDisplayStore.CURRENCY_USDT
+                }
+                val nextRate = selectedRate()?.takeIf { it.isPositive }
+                if (previousUsd != null && nextRate != null) {
+                    val converted = previousUsd.divide(nextRate.value, 8, java.math.RoundingMode.HALF_UP)
+                        .stripTrailingZeros().toPlainString()
+                    amountInput.setText(converted)
+                    amountInput.setSelection(amountInput.text?.length ?: 0)
                 }
                 updatePreview()
             }
