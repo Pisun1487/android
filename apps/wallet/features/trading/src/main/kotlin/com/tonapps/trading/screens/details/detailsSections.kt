@@ -301,7 +301,7 @@ internal fun DetailsBalanceSection(
                     Text(
                         text = configuredAmountText,
                         color = UIKit.colorScheme.text.primary,
-                        style = UIKit.typography.title1,
+                        style = UIKit.typography.label1,
                     )
                     Text(
                         text = "≈ $configuredBalanceUsd USD",
