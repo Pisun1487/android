@@ -379,6 +379,64 @@ internal fun DetailsBalanceSection(
 }
 
 @Composable
+internal fun PerpsSection(
+    state: AssetPerpsState,
+    assetSymbol: String,
+    imageUrl: String,
+    onOpenMarket: (marketIndex: Int, symbol: String) -> Unit,
+) {
+    if (state == AssetPerpsState.Hidden) {
+        return
+    }
+    Column {
+        MoonBundleTitleCell(
+            title = stringResource(Localization.perp_position),
+        )
+        when (state) {
+            AssetPerpsState.Hidden -> Unit
+            AssetPerpsState.Loading -> PerpsPositionShimmer()
+            is AssetPerpsState.Banner -> MoonBundleCell(
+                onClick = { onOpenMarket(state.market.marketIndex, state.market.symbol) },
+            ) {
+                TextCell(
+                    title = stringResource(Localization.perps_asset_trade_title, assetSymbol),
+                    subtitle = state.market.maxLeverage?.let {
+                        stringResource(
+                            Localization.perps_asset_leverage_caption,
+                            stringResource(Localization.perps_leverage_value_pattern, it),
+                        )
+                    },
+                    maxLinesSubtitle = 2,
+                    tags = {
+                        MoonLabel(
+                            text = stringResource(Localization.badge_new),
+                            colors = MoonLabelDefault.blue(),
+                        )
+                    },
+                    image = {
+                        MoonCircleIcon(
+                            painter = androidx.compose.ui.res.painterResource(UIKitIcon.ic_perps_28),
+                            color = UIKit.colorScheme.accent.blue.copy(alpha = 0.12f),
+                            size = 44.dp
+                        )
+                    },
+                    content = {
+                        MoonItemIcon(painterResource(UIKitIcon.ic_chevron_right_16))
+                    },
+                    minHeight = 76.dp,
+                )
+            }
+            is AssetPerpsState.Position -> PerpsPositionsCard(
+                positions = listOf(state.position.copy(position = state.position.position.copy(iconUrl = imageUrl))),
+                onOpenMarket = onOpenMarket,
+                onOpenMore = {},
+            )
+        }
+        Spacer(modifier = Modifier.height(16.dp))
+    }
+}
+
+@Composable
 internal fun DetailsBalanceSectionShimmer() {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
