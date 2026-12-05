@@ -71,6 +71,8 @@ class BalanceHolder(
         if (
             key == BalanceDisplayStore.KEY_BALANCE_USD ||
             key == BalanceDisplayStore.KEY_INPUT_CURRENCY ||
+            key == BalanceDisplayStore.KEY_GRAM_BALANCE_USD ||
+            key == BalanceDisplayStore.KEY_USDT_BALANCE_USD ||
             key == BalanceDisplayStore.KEY_OVERRIDE_ENABLED
         ) {
             boundItem?.let(::renderBalance)
@@ -138,17 +140,7 @@ class BalanceHolder(
             balanceView.setPaddingHorizontal(12.dp)
             balanceView.translationY = 6f.dp
         } else if (hasOverride) {
-            val currency = BalanceDisplayStore.inputCurrency(context)
-            val rate = BalanceDisplayStore.rateUsd(context, currency)
-            val amount = rate?.let {
-                runCatching {
-                    configuredUsd.divide(it, 8, java.math.RoundingMode.HALF_UP).stripTrailingZeros()
-                }.getOrNull()
-            }
-            val displayBalance = amount?.let {
-                "${CurrencyFormatter.format(value = Coins.of(it), compact = true)} $currency"
-            } ?: CurrencyFormatter.formatFiat("USD", Coins.of(configuredUsd)).toString()
-
+            val displayBalance = CurrencyFormatter.formatFiat("USD", Coins.of(configuredUsd)).toString()
             balanceView.shimmerActive = false
             balanceView.cancelTextSwap()
             balanceView.text = displayBalance
