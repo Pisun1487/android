@@ -93,6 +93,7 @@ class SettingsScreen : BaseListWalletScreen<ScreenContext.None>(ScreenContext.No
             is Item.LedgerDevice -> navigation?.add(LedgerWalletFragment.newInstance(item.walletId, LedgerDeviceViewFrom.Settings))
             is Item.LedgerMigration -> navigation?.add(LedgerPairingFragment.newMigrationInstance(item.walletId, LedgerMigrationStartFrom.Settings))
             is Item.Currency -> navigation?.add(CurrencyScreen.newInstance())
+            is Item.BalanceDisplay -> BalanceDisplayEditor.show(requireContext())
             is Item.Language -> navigation?.add(LanguageScreen.newInstance())
             is Item.Account -> navigation?.add(EditNameScreen.newInstance())
             is Item.Theme -> navigation?.add(ThemeScreen.newInstance())
