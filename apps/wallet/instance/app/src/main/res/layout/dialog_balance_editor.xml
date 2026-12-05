@@ -29,7 +29,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:text="Выбери валюту и введи итоговую сумму. Пересчёт в USD обновляется сразу."
+        android:text="Выбери актив GRAM или USDT и введи итоговую сумму. Пересчёт в USD обновляется сразу."
         android:textColor="?attr/textSecondaryColor"
         android:textSize="14sp" />
 
