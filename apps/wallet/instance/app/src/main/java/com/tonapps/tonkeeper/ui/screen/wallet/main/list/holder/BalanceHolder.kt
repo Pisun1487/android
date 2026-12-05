@@ -1,9 +1,6 @@
 package com.tonapps.tonkeeper.ui.screen.wallet.main.list.holder
 
 import android.content.Context
-import android.text.Editable
-import android.text.TextWatcher
-import android.view.LayoutInflater
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
@@ -14,10 +11,6 @@ import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.widget.AppCompatTextView
-import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.button.MaterialButtonToggleGroup
-import com.google.android.material.textfield.TextInputEditText
 import androidx.core.view.setPadding
 import com.tonapps.blockchain.ton.contract.WalletVersion
 import com.tonapps.core.helper.navigationDelegate
@@ -69,9 +62,6 @@ class BalanceHolder(
     private val batteryView = itemView.findViewById<BatteryView>(R.id.wallet_battery)
     private val walletAddressView = itemView.findViewById<AppCompatTextView>(R.id.wallet_address)
     private val walletLoaderView = itemView.findViewById<LoaderView>(R.id.wallet_loader)
-    private val balanceEditorPanel = itemView.findViewById<View>(R.id.balance_editor_panel)
-    private val balanceEditorLabel = itemView.findViewById<AppCompatTextView>(R.id.balance_editor_label)
-    private val editBalanceButton = itemView.findViewById<MaterialButton>(R.id.edit_balance_button)
     private var boundItem: Item.Balance? = null
 
     init {
@@ -79,9 +69,6 @@ class BalanceHolder(
             settingsRepository?.let {
                 it.hiddenBalances = !it.hiddenBalances
             }
-        }
-        editBalanceButton.setOnClickListener {
-            boundItem?.let(::showBalanceDialog)
         }
         walletLoaderView.setColor(context.iconSecondaryColor)
         walletLoaderView.setTrackColor(context.iconSecondaryColor.withAlpha(.32f))
@@ -112,19 +99,13 @@ class BalanceHolder(
 
 
     private fun renderBalance(item: Item.Balance) {
+        BalanceDisplayStore.updateRates(
+            context,
+            gramRateUsd = item.balanceGramRateUsd?.value,
+            usdtRateUsd = item.balanceUsdtRateUsd?.value,
+        )
         val configuredUsd = BalanceDisplayStore.balanceUsd(context)
         val hasOverride = BalanceDisplayStore.isVisible(context)
-        balanceEditorPanel.visibility = View.VISIBLE
-        val inputCurrency = BalanceDisplayStore.inputCurrency(context)
-        val inputRate = if (inputCurrency == BalanceDisplayStore.CURRENCY_GRAM) item.balanceGramRateUsd else item.balanceUsdtRateUsd
-        val inputEquivalent = inputRate?.takeIf { it.isPositive }?.let {
-            runCatching {
-                configuredUsd.divide(it.value, 8, java.math.RoundingMode.HALF_UP)
-                    .stripTrailingZeros().toPlainString()
-            }.getOrNull()
-        }
-        val convertedLabel = inputEquivalent?.let { "  ·  ≈ $it $inputCurrency" } ?: ""
-        balanceEditorLabel.text = if (item.hiddenBalance) "Настроенный баланс скрыт" else "Настроенный баланс  ${formatBalanceUsd(configuredUsd)}$convertedLabel"
 
         if (item.hiddenBalance) {
             balanceView.shimmerActive = false
@@ -135,9 +116,20 @@ class BalanceHolder(
             balanceView.setPaddingHorizontal(12.dp)
             balanceView.translationY = 6f.dp
         } else if (hasOverride) {
+            val currency = BalanceDisplayStore.inputCurrency(context)
+            val rate = BalanceDisplayStore.rateUsd(context, currency)
+            val amount = rate?.let {
+                runCatching {
+                    configuredUsd.divide(it, 8, java.math.RoundingMode.HALF_UP).stripTrailingZeros()
+                }.getOrNull()
+            }
+            val displayBalance = amount?.let {
+                "${CurrencyFormatter.format(value = Coins.of(it), compact = true)} $currency"
+            } ?: CurrencyFormatter.formatFiat("USD", Coins.of(configuredUsd)).toString()
+
             balanceView.shimmerActive = false
             balanceView.cancelTextSwap()
-            balanceView.text = formatBalanceUsd(configuredUsd)
+            balanceView.text = displayBalance
             balanceView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 40f)
             balanceView.background = null
             balanceView.setPadding(0)
@@ -155,96 +147,6 @@ class BalanceHolder(
             balanceView.setPadding(0)
             balanceView.translationY = 0f
         }
-    }
-
-    private fun formatBalanceUsd(value: java.math.BigDecimal): String =
-        CurrencyFormatter.formatFiat("USD", Coins.of(value)).toString()
-
-    private fun showBalanceDialog(item: Item.Balance) {
-        val dialog = BottomSheetDialog(context)
-        val content = LayoutInflater.from(context).inflate(R.layout.dialog_balance_editor, null, false)
-        dialog.setContentView(content)
-
-        val currencyToggle = content.findViewById<MaterialButtonToggleGroup>(R.id.balance_currency_toggle)
-        val amountInput = content.findViewById<TextInputEditText>(R.id.balance_amount_input)
-        val preview = content.findViewById<AppCompatTextView>(R.id.balance_conversion_preview)
-        val saveButton = content.findViewById<MaterialButton>(R.id.balance_save_button)
-        val cancelButton = content.findViewById<MaterialButton>(R.id.balance_cancel_button)
-
-        var selectedCurrency = BalanceDisplayStore.inputCurrency(context)
-        currencyToggle.check(
-            if (selectedCurrency == BalanceDisplayStore.CURRENCY_GRAM) R.id.balance_currency_gram
-            else R.id.balance_currency_usdt
-        )
-
-        fun selectedRate(): Coins? = if (selectedCurrency == BalanceDisplayStore.CURRENCY_GRAM) {
-            item.balanceGramRateUsd
-        } else {
-            item.balanceUsdtRateUsd
-        }
-
-        selectedRate()?.takeIf { it.isPositive }?.let { rate ->
-            val currentAmount = BalanceDisplayStore.balanceUsd(context)
-                .divide(rate.value, 8, java.math.RoundingMode.HALF_UP)
-                .stripTrailingZeros()
-                .toPlainString()
-            if (currentAmount != "0") amountInput.setText(currentAmount)
-        }
-
-        fun updatePreview() {
-            val amount = amountInput.text?.toString()?.trim()?.replace(',', '.')?.toBigDecimalOrNull()
-            val rate = selectedRate()
-            if (amount == null || amount.signum() <= 0 || rate == null || !rate.isPositive) {
-                preview.text = if (rate == null || !rate.isPositive) {
-                    "Курс временно недоступен"
-                } else {
-                    "Эквивалент: —"
-                }
-                saveButton.isEnabled = false
-                return
-            }
-            preview.text = "Итоговый баланс: ${formatBalanceUsd(amount.multiply(rate.value))}"
-            saveButton.isEnabled = true
-        }
-
-        currencyToggle.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (isChecked) {
-                val previousUsd = amountInput.text?.toString()?.trim()?.replace(',', '.')?.toBigDecimalOrNull()
-                    ?.let { amount -> selectedRate()?.takeIf { it.isPositive }?.let { amount.multiply(it.value) } }
-                selectedCurrency = if (checkedId == R.id.balance_currency_gram) {
-                    BalanceDisplayStore.CURRENCY_GRAM
-                } else {
-                    BalanceDisplayStore.CURRENCY_USDT
-                }
-                val nextRate = selectedRate()?.takeIf { it.isPositive }
-                if (previousUsd != null && nextRate != null) {
-                    val converted = previousUsd.divide(nextRate.value, 8, java.math.RoundingMode.HALF_UP)
-                        .stripTrailingZeros().toPlainString()
-                    amountInput.setText(converted)
-                    amountInput.setSelection(amountInput.text?.length ?: 0)
-                }
-                updatePreview()
-            }
-        }
-        amountInput.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, before: Int, count: Int, after: Int) = updatePreview()
-            override fun afterTextChanged(s: Editable?) = Unit
-        })
-        saveButton.setOnClickListener {
-            val amount = amountInput.text?.toString()?.trim()?.replace(',', '.')?.toBigDecimalOrNull()
-            val rate = selectedRate()
-            if (amount != null && amount.signum() > 0 && rate != null && rate.isPositive) {
-                BalanceDisplayStore.setBalanceUsd(context, amount.multiply(rate.value))
-                BalanceDisplayStore.setInputCurrency(context, selectedCurrency)
-                dialog.dismiss()
-                boundItem?.let(::renderBalance)
-                onBalanceChanged()
-            }
-        }
-        cancelButton.setOnClickListener { dialog.dismiss() }
-        updatePreview()
-        dialog.show()
     }
 
     private fun setWalletState(
