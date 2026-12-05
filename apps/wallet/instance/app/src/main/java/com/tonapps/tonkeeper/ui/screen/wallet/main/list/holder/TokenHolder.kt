@@ -1,6 +1,7 @@
 package com.tonapps.tonkeeper.ui.screen.wallet.main.list.holder
 
 import android.net.Uri
+import android.content.SharedPreferences
 import android.text.SpannableStringBuilder
 import android.view.View
 import android.view.ViewGroup
@@ -10,7 +11,9 @@ import com.tonapps.blockchain.contract.Blockchain
 import com.tonapps.blockchain.model.legacy.TokenEntity
 import com.tonapps.bus.generated.Events.AssetScreen.AssetScreenFrom
 import com.tonapps.extensions.isLocal
+import com.tonapps.icu.CurrencyFormatter
 import com.tonapps.icu.CurrencyFormatter.withCustomSymbol
+import com.tonapps.icu.Coins
 import com.tonapps.tonkeeper.extensions.buildRateString
 import com.tonapps.tonkeeper.ui.screen.token.viewer.TokenScreen
 import com.tonapps.tonkeeper.ui.screen.wallet.main.list.Item
@@ -19,6 +22,7 @@ import com.tonapps.trading.AssetsFragment
 import com.tonapps.uikit.color.accentOrangeColor
 import com.tonapps.uikit.color.textSecondaryColor
 import com.tonapps.uikit.icon.UIKitIcon
+import com.tonapps.wallet.data.core.BalanceDisplayStore
 import com.tonapps.wallet.data.core.HIDDEN_BALANCE
 import com.tonapps.wallet.localization.Localization
 import uikit.extensions.badgeDefault
@@ -38,9 +42,37 @@ class TokenHolder(parent: ViewGroup): Holder<Item.Token>(parent, R.layout.view_c
     private val balanceContainerView = findViewById<View>(R.id.balance_container)
     private val balanceView = findViewById<AppCompatTextView>(R.id.balance)
     private val balanceFiatView = findViewById<AppCompatTextView>(R.id.balance_currency)
+
     private val openButtonView = findViewById<View>(R.id.button_open)
+    private var boundItem: Item.Token? = null
+    private val balanceDisplayPreferences = context.getSharedPreferences(
+        BalanceDisplayStore.PREFERENCES_NAME,
+        android.content.Context.MODE_PRIVATE,
+    )
+    private val balanceDisplayListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (
+            key == BalanceDisplayStore.KEY_BALANCE_USD ||
+            key == BalanceDisplayStore.KEY_INPUT_CURRENCY ||
+            key == BalanceDisplayStore.KEY_OVERRIDE_ENABLED
+        ) {
+            boundItem?.let(::renderBalances)
+        }
+    }
+
+    init {
+        itemView.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                balanceDisplayPreferences.registerOnSharedPreferenceChangeListener(balanceDisplayListener)
+            }
+
+            override fun onViewDetachedFromWindow(v: View) {
+                balanceDisplayPreferences.unregisterOnSharedPreferenceChangeListener(balanceDisplayListener)
+            }
+        })
+    }
 
     override fun onBind(item: Item.Token) {
+        boundItem = item
         itemView.background = item.position.drawable(context)
         itemView.setMoonOnClickListener {
             openToken(item)
@@ -66,22 +98,13 @@ class TokenHolder(parent: ViewGroup): Holder<Item.Token>(parent, R.layout.view_c
             setNetworkIcon(item.blockchain)
         }
 
-        balanceView.text = if (item.hiddenBalance) {
-            HIDDEN_BALANCE
-        } else {
-            item.balanceFormat.withCustomSymbol(context)
-        }
+        renderBalances(item)
 
         if (item.testnet) {
             rateView.visibility = View.GONE
             balanceFiatView.visibility = View.GONE
         } else {
             balanceFiatView.visibility = View.VISIBLE
-            if (item.hiddenBalance) {
-                balanceFiatView.text = HIDDEN_BALANCE
-            } else {
-                balanceFiatView.text = item.fiatFormat.withCustomSymbol(context)
-            }
             setRate(item.rate, item.rateDiff24h, item.verified)
         }
 
@@ -95,6 +118,47 @@ class TokenHolder(parent: ViewGroup): Holder<Item.Token>(parent, R.layout.view_c
             balanceContainerView.visibility = View.VISIBLE
             openButtonView.visibility = View.GONE
         }
+    }
+
+    private fun renderBalances(item: Item.Token) {
+        val configured = configuredAssetBalance(item)
+        balanceView.text = when {
+            item.hiddenBalance -> HIDDEN_BALANCE
+            configured != null -> configured.first
+            else -> item.balanceFormat.withCustomSymbol(context)
+        }
+
+        if (!item.testnet) {
+            balanceFiatView.text = when {
+                item.hiddenBalance -> HIDDEN_BALANCE
+                configured != null -> configured.second
+                else -> item.fiatFormat.withCustomSymbol(context)
+            }
+        }
+    }
+
+    private fun configuredAssetBalance(item: Item.Token): Pair<CharSequence, CharSequence>? {
+        if (item.hiddenBalance || !BalanceDisplayStore.isVisible(context)) return null
+
+        val currency = BalanceDisplayStore.inputCurrency(context)
+        val isSelectedAsset = if (currency == BalanceDisplayStore.CURRENCY_GRAM) {
+            item.address == TokenEntity.TON.address
+        } else {
+            item.address == TokenEntity.USDT.address
+        }
+        if (!isSelectedAsset) return null
+
+        val rate = BalanceDisplayStore.rateUsd(context, currency) ?: return null
+        val usd = BalanceDisplayStore.balanceUsd(context)
+        if (usd.signum() <= 0 || rate.signum() <= 0) return null
+
+        val amount = runCatching {
+            usd.divide(rate, 8, java.math.RoundingMode.HALF_UP).stripTrailingZeros()
+        }.getOrNull() ?: return null
+
+        val amountText = "${CurrencyFormatter.format(value = Coins.of(amount), compact = true)} $currency"
+        val fiatText = CurrencyFormatter.formatFiat("USD", Coins.of(usd), compact = true)
+        return amountText to fiatText
     }
 
     private fun setNetworkIcon(blockchain: Blockchain) {
