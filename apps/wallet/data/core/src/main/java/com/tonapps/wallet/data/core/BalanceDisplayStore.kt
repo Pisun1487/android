@@ -76,7 +76,7 @@ object BalanceDisplayStore {
     fun rateUsd(context: Context, currency: String): BigDecimal? {
         val key = if (currency == CURRENCY_GRAM) KEY_GRAM_RATE_USD else KEY_USDT_RATE_USD
         return runCatching {
-            preferences(context).getString(key, null)?.let(::BigDecimal)?.takeIf { it.signum() > 0 }
+            preferences(context).getString(key, null)?.let { BigDecimal(it) }?.takeIf { it.signum() > 0 }
         }.getOrNull()
     }
 
