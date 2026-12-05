@@ -63,8 +63,30 @@ class BalanceHolder(
     private val walletAddressView = itemView.findViewById<AppCompatTextView>(R.id.wallet_address)
     private val walletLoaderView = itemView.findViewById<LoaderView>(R.id.wallet_loader)
     private var boundItem: Item.Balance? = null
+    private val balanceDisplayPreferences = context.getSharedPreferences(
+        BalanceDisplayStore.PREFERENCES_NAME,
+        Context.MODE_PRIVATE,
+    )
+    private val balanceDisplayListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (
+            key == BalanceDisplayStore.KEY_BALANCE_USD ||
+            key == BalanceDisplayStore.KEY_INPUT_CURRENCY ||
+            key == BalanceDisplayStore.KEY_OVERRIDE_ENABLED
+        ) {
+            boundItem?.let(::renderBalance)
+        }
+    }
 
     init {
+        itemView.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                balanceDisplayPreferences.registerOnSharedPreferenceChangeListener(balanceDisplayListener)
+            }
+
+            override fun onViewDetachedFromWindow(v: View) {
+                balanceDisplayPreferences.unregisterOnSharedPreferenceChangeListener(balanceDisplayListener)
+            }
+        })
         balanceView.setMoonOnClickListener {
             settingsRepository?.let {
                 it.hiddenBalances = !it.hiddenBalances
