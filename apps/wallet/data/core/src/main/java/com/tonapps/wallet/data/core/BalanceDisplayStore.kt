@@ -17,6 +17,8 @@ object BalanceDisplayStore {
     const val KEY_BALANCE_USD = "balance_usd"
     const val KEY_INPUT_CURRENCY = "input_currency"
     const val KEY_OVERRIDE_ENABLED = "override_enabled"
+    private const val KEY_GRAM_RATE_USD = "gram_rate_usd"
+    private const val KEY_USDT_RATE_USD = "usdt_rate_usd"
 
     const val CURRENCY_USDT = "USDT"
     const val CURRENCY_GRAM = "GRAM"
@@ -57,6 +59,25 @@ object BalanceDisplayStore {
     fun setInputCurrency(context: Context, currency: String) {
         val safeValue = if (currency == CURRENCY_GRAM) CURRENCY_GRAM else CURRENCY_USDT
         preferences(context).edit().putString(KEY_INPUT_CURRENCY, safeValue).apply()
+    }
+
+
+    fun updateRates(context: Context, gramRateUsd: BigDecimal?, usdtRateUsd: BigDecimal?) {
+        val edit = preferences(context).edit()
+        gramRateUsd?.takeIf { it.signum() > 0 }?.let {
+            edit.putString(KEY_GRAM_RATE_USD, it.stripTrailingZeros().toPlainString())
+        }
+        usdtRateUsd?.takeIf { it.signum() > 0 }?.let {
+            edit.putString(KEY_USDT_RATE_USD, it.stripTrailingZeros().toPlainString())
+        }
+        edit.apply()
+    }
+
+    fun rateUsd(context: Context, currency: String): BigDecimal? {
+        val key = if (currency == CURRENCY_GRAM) KEY_GRAM_RATE_USD else KEY_USDT_RATE_USD
+        return runCatching {
+            preferences(context).getString(key, null)?.let(::BigDecimal)?.takeIf { it.signum() > 0 }
+        }.getOrNull()
     }
 
     fun isVisible(context: Context): Boolean =
