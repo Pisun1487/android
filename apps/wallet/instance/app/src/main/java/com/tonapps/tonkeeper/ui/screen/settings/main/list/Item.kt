@@ -66,6 +66,16 @@ sealed class Item(type: Int, val name: String): BaseListItem(type) {
         name = "currency"
     )
 
+    data class BalanceDisplay(
+        override val position: ListCell.Position
+    ): Icon(
+        titleRes = Localization.visual_balance,
+        iconRes = UIKitIcon.ic_wallet_28,
+        position = position,
+        secondaryIcon = false,
+        name = "visual_balance"
+    )
+
     data class ConnectedApps(
         override val position: ListCell.Position
     ): Icon(
