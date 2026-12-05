@@ -53,6 +53,8 @@ class TokenHolder(parent: ViewGroup): Holder<Item.Token>(parent, R.layout.view_c
         if (
             key == BalanceDisplayStore.KEY_BALANCE_USD ||
             key == BalanceDisplayStore.KEY_INPUT_CURRENCY ||
+            key == BalanceDisplayStore.KEY_GRAM_BALANCE_USD ||
+            key == BalanceDisplayStore.KEY_USDT_BALANCE_USD ||
             key == BalanceDisplayStore.KEY_OVERRIDE_ENABLED
         ) {
             boundItem?.let(::renderBalances)
@@ -140,16 +142,17 @@ class TokenHolder(parent: ViewGroup): Holder<Item.Token>(parent, R.layout.view_c
     private fun configuredAssetBalance(item: Item.Token): Pair<CharSequence, CharSequence>? {
         if (item.hiddenBalance || !BalanceDisplayStore.isVisible(context)) return null
 
-        val currency = BalanceDisplayStore.inputCurrency(context)
-        val isSelectedAsset = if (currency == BalanceDisplayStore.CURRENCY_GRAM) {
-            item.address == TokenEntity.TON.address
-        } else {
-            item.address == TokenEntity.USDT.address
+        val currency = when {
+            item.address == TokenEntity.TON.address -> BalanceDisplayStore.CURRENCY_GRAM
+            item.address == TokenEntity.USDT.address -> BalanceDisplayStore.CURRENCY_USDT
+            else -> return null
         }
-        if (!isSelectedAsset) return null
-
+        val usd = if (currency == BalanceDisplayStore.CURRENCY_GRAM) {
+            BalanceDisplayStore.gramBalanceUsd(context)
+        } else {
+            BalanceDisplayStore.usdtBalanceUsd(context)
+        }
         val rate = BalanceDisplayStore.rateUsd(context, currency) ?: return null
-        val usd = BalanceDisplayStore.balanceUsd(context)
         if (usd.signum() <= 0 || rate.signum() <= 0) return null
 
         val amount = runCatching {
