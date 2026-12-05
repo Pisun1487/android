@@ -1,7 +1,5 @@
 package com.tonapps.trading.screens.details
 
-import android.content.Context
-import android.content.SharedPreferences
 import java.math.BigDecimal
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,7 +51,8 @@ import com.tonapps.icu.TransactionDateFormatter
 import com.tonapps.perps.screens.portfolio.PerpsPositionsCard
 import com.tonapps.trading.percentDiffColor
 import com.tonapps.uikit.icon.UIKitIcon
-import com.tonapps.wallet.data.core.DemoBalanceStore
+import com.tonapps.wallet.data.core.BalanceDisplayStore
+import com.tonapps.wallet.data.core.HIDDEN_BALANCE
 import com.tonapps.wallet.data.events.tx.model.TxEvent
 import com.tonapps.wallet.features.events.components.ActivityEventCell
 import com.tonapps.wallet.features.events.data.EncryptedCommentEntity
@@ -257,65 +256,59 @@ internal fun DetailsBalanceSection(
 ) {
     val context = LocalContext.current
     val preferences = remember(context) {
-        context.getSharedPreferences(DemoBalanceStore.PREFERENCES_NAME, Context.MODE_PRIVATE)
+        context.getSharedPreferences(BalanceDisplayStore.PREFERENCES_NAME, android.content.Context.MODE_PRIVATE)
     }
-    var demoBalanceUsd by remember(assetId) {
-        mutableStateOf(DemoBalanceStore.balanceUsd(context).toPlainString())
+    var configuredBalanceUsd by remember(assetId) {
+        mutableStateOf(BalanceDisplayStore.balanceUsd(context).toPlainString())
     }
-    var showDemo by remember(assetId) {
-        mutableStateOf(DemoBalanceStore.isVisible(context))
+    var showConfiguredBalance by remember(assetId) {
+        mutableStateOf(BalanceDisplayStore.isVisible(context))
     }
     DisposableEffect(preferences) {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == DemoBalanceStore.KEY_BALANCE_USD) {
-                demoBalanceUsd = DemoBalanceStore.balanceUsd(context).toPlainString()
-            } else if (key == DemoBalanceStore.KEY_VISIBLE) {
-                showDemo = DemoBalanceStore.isVisible(context)
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == BalanceDisplayStore.KEY_BALANCE_USD) {
+                configuredBalanceUsd = BalanceDisplayStore.balanceUsd(context).toPlainString()
+            } else if (key == BalanceDisplayStore.KEY_OVERRIDE_ENABLED) {
+                showConfiguredBalance = BalanceDisplayStore.isVisible(context)
             }
         }
         preferences.registerOnSharedPreferenceChangeListener(listener)
         onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
     }
-    val demoTokenAmount = remember(demoBalanceUsd, balance.demoRateUsd) {
-        val rate = balance.demoRateUsd?.toBigDecimalOrNull()
-        val usd = demoBalanceUsd.toBigDecimalOrNull()
+    val configuredTokenAmount = remember(configuredBalanceUsd, balance.balanceRateUsd) {
+        val rate = balance.balanceRateUsd?.toBigDecimalOrNull()
+        val usd = configuredBalanceUsd.toBigDecimalOrNull()
         if (rate != null && rate.signum() > 0 && usd != null) {
             runCatching {
                 usd.divide(rate, 8, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
             }.getOrNull()
         } else null
     }
-    val demoAmountText = demoTokenAmount?.let { "$it $assetSymbol" } ?: "$demoBalanceUsd USD"
+    val configuredAmountText = configuredTokenAmount?.let { "$it $assetSymbol" } ?: "$configuredBalanceUsd USD"
 
     Column(modifier = Modifier.fillMaxWidth()) {
         MoonBundleTitleCell(title = stringResource(Localization.your_balance))
         MoonBundleCell {
-            if (showDemo && demoBalanceUsd.toBigDecimalOrNull()?.signum() == 1) {
+            if (showConfiguredBalance && balance.balanceFormatted != HIDDEN_BALANCE && configuredBalanceUsd.toBigDecimalOrNull()?.signum() == 1) {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = "DEMO-БАЛАНС · ТОЛЬКО ВИЗУАЛЬНО",
-                        color = UIKit.colorScheme.accent.blue,
+                        text = "Баланс",
+                        color = UIKit.colorScheme.text.secondary,
                         style = UIKit.typography.label1,
                     )
                     Text(
-                        text = demoAmountText,
+                        text = configuredAmountText,
                         color = UIKit.colorScheme.text.primary,
                         style = UIKit.typography.label1,
                     )
                     Text(
-                        text = "Эквивалент рассчитан по доступному USD-курсу. Это не реальные средства и не влияет на транзакции или блокчейн.",
+                        text = "≈ $configuredBalanceUsd USD",
                         color = UIKit.colorScheme.text.secondary,
                         style = UIKit.typography.body2,
                     )
-                    TextButton(onClick = {
-                        DemoBalanceStore.setVisible(context, false)
-                        showDemo = false
-                    }) {
-                        Text("Показать настоящий баланс")
-                    }
                 }
             } else {
                 TextCell(
@@ -361,17 +354,6 @@ internal fun DetailsBalanceSection(
                     },
                     minHeight = 76.dp,
                 )
-                if (demoBalanceUsd.toBigDecimalOrNull()?.signum() == 1) {
-                    TextButton(
-                        modifier = Modifier.padding(start = 12.dp),
-                        onClick = {
-                            DemoBalanceStore.setVisible(context, true)
-                            showDemo = true
-                        },
-                    ) {
-                        Text("Показать DEMO-баланс")
-                    }
-                }
             }
         }
         Spacer(modifier = Modifier.height(16.dp))

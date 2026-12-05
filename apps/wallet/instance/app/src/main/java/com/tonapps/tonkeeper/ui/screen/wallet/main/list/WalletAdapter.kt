@@ -22,14 +22,14 @@ import com.tonapps.uikit.list.BaseListAdapter
 import com.tonapps.uikit.list.BaseListHolder
 import com.tonapps.uikit.list.BaseListItem
 
-class WalletAdapter(private val onDemoBalanceChanged: () -> Unit = {}): BaseListAdapter() {
+class WalletAdapter(private val onBalanceChanged: () -> Unit = {}): BaseListAdapter() {
 
     override fun createHolder(
         parent: ViewGroup,
         viewType: Int
     ): BaseListHolder<out BaseListItem> {
         return when(viewType) {
-            Item.TYPE_BALANCE -> BalanceHolder(parent, onDemoBalanceChanged)
+            Item.TYPE_BALANCE -> BalanceHolder(parent, onBalanceChanged)
             Item.TYPE_ACTIONS -> NewActionsHolder(parent)
             Item.TYPE_TOKEN -> TokenHolder(parent)
             Item.TYPE_SPACE -> SpaceHolder(parent)

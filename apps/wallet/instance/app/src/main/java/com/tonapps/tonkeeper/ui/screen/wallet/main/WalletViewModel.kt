@@ -575,7 +575,7 @@ class WalletViewModel(
         refresh: Boolean
     ): State.Assets? = withContext(Dispatchers.IO) {
         assetsManager.getAssets(wallet, currency, refresh)?.let {
-            val demoUsdRates = try {
+            val balanceUsdRates = try {
                 assetsManager.getTokens(wallet, WalletCurrency.USD, refresh)
                     .associate { token -> token.token.address to token.token.rateNow }
             } catch (e: CancellationException) {
@@ -588,7 +588,7 @@ class WalletViewModel(
                 currency = currency,
                 list = it.sort(wallet, settingsRepository),
                 fromCache = !refresh,
-                demoUsdRates = demoUsdRates,
+                balanceUsdRates = balanceUsdRates,
             )
         }
     }

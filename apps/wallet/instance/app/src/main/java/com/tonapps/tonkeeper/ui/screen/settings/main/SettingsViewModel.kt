@@ -454,6 +454,8 @@ class SettingsViewModel(
             uiItems.add(Item.Currency(currency.code, secondCellPosition))
             secondCellPosition = ListCell.Position.MIDDLE
         }
+        uiItems.add(Item.BalanceDisplay(secondCellPosition))
+        secondCellPosition = ListCell.Position.MIDDLE
 
         if (wallet.isTonConnectSupported) {
             uiItems.add(Item.SearchEngine(searchEngine, secondCellPosition))
@@ -548,6 +550,7 @@ class SettingsViewModel(
         }
 
         uiItems.add(Item.Currency(currency.code, cellPosition))
+        uiItems.add(Item.BalanceDisplay(ListCell.Position.MIDDLE))
 
         val tonWallet = unifiedAccountRepository.getTonWalletById(mc.id)
         if (tonWallet != null && (!config.flags.disableBattery || getBatteryCharges(tonWallet) > 0)) {

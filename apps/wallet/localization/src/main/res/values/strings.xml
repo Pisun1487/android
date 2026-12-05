@@ -1,4 +1,5 @@
 <resources>
+    <string name="visual_balance">Visual balance</string>
     <string name="app_name" translatable="false">Keeper</string>
     <string name="ton" translatable="false">TON</string>
     <string name="toncoin" translatable="false">Gram</string>

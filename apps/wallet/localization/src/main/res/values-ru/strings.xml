@@ -1,4 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="visual_balance">Визуальный баланс</string>
     <string name="about">О токене</string>
     <string name="about_collection">Подробнее о коллекции</string>
     <string name="about_ethena">Подробнее об Ethena</string>
